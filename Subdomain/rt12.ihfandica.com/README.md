@@ -6,7 +6,8 @@
     - Ringkasan keluar masuk bulan
     - Ringkasan perwarga
   > Sosial
-  > Notulen
+  > Notulen, "Bulan, Judul", "Tautan"
   > Perkakas & Perabot
+  > Pengumuman, "Bulan, Judul", "Tautan"
 
 [rt12.ihfandica.com](https://rt12.ihfandica.com) 
