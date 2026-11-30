@@ -1,1 +1,365 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title><?= appTitle ?></title>
 
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = window.localStorage.getItem('dash_keuangan_theme');
+        if (saved === 'dark' || saved === 'light') {
+          theme = saved;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark';
+        }
+      } catch (e) {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark';
+        }
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+
+  <?!= include('dash_css'); ?>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" id="appHeader">
+      <div class="topbar-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"></path>
+            <path d="M18 17V9"></path>
+            <path d="M13 17V5"></path>
+            <path d="M8 17v-3"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" id="appTitle"><?= appTitle ?></h1>
+          <p class="brand-sub" id="syncInfo">Menghubungkan ke database transaksi...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="control-group">
+          <label for="yearSelect" class="sr-only">Pilih Tahun</label>
+          <select id="yearSelect" class="input-select num" aria-label="Pilih Tahun Laporan" disabled>
+            <option value="">Memuat...</option>
+          </select>
+        </div>
+
+        <button type="button" id="btnExportPdf" class="btn btn-primary" title="Ekspor Laporan ke PDF" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 18 15 15"></polyline>
+          </svg>
+          <span>Ekspor PDF</span>
+        </button>
+
+        <button type="button" id="btnRefresh" class="btn btn-icon" title="Muat Ulang Data Terbaru" aria-label="Muat Ulang Data">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="btnThemeToggle" class="btn btn-icon" title="Ganti Tema Gelap/Terang" aria-label="Ganti Tema">
+          <span id="themeIcon"></span>
+        </button>
+      </div>
+    </header>
+
+    <section id="loadingState" class="state-card" aria-live="polite">
+      <div class="spinner"></div>
+      <p class="state-title">Memuat Data Keuangan...</p>
+      <p class="state-desc">Menyinkronkan catatan transaksi dan menyusun analitik tahunan.</p>
+    </section>
+
+    <section id="errorState" class="state-card is-hidden" role="alert">
+      <div class="error-icon">!</div>
+      <p class="state-title">Gagal Memuat Data</p>
+      <p class="state-desc" id="errorMessage">Terjadi kendala saat membaca spreadsheet.</p>
+      <button type="button" id="btnRetry" class="btn btn-primary">Coba Lagi</button>
+    </section>
+
+    <main id="dashboardContent" class="dashboard-main is-hidden">
+
+      <section class="kpi-grid" aria-label="Ringkasan Utama">
+        <article class="kpi-card kpi-in">
+          <div class="kpi-head">
+            <span class="kpi-label">Total Pemasukan</span>
+            <span class="kpi-dot dot-in"></span>
+          </div>
+          <div class="kpi-value num" id="kpiMasuk">Rp 0</div>
+          <div class="kpi-meta" id="kpiMasukMeta">—</div>
+        </article>
+
+        <article class="kpi-card kpi-out">
+          <div class="kpi-head">
+            <span class="kpi-label">Total Pengeluaran</span>
+            <span class="kpi-dot dot-out"></span>
+          </div>
+          <div class="kpi-value num" id="kpiKeluar">Rp 0</div>
+          <div class="kpi-meta" id="kpiKeluarMeta">—</div>
+        </article>
+
+        <article class="kpi-card kpi-net">
+          <div class="kpi-head">
+            <span class="kpi-label">Arus Kas Bersih</span>
+            <span class="kpi-dot dot-net"></span>
+          </div>
+          <div class="kpi-value num" id="kpiNet">Rp 0</div>
+          <div class="kpi-meta" id="kpiNetMeta">—</div>
+        </article>
+
+        <article class="kpi-card kpi-tx">
+          <div class="kpi-head">
+            <span class="kpi-label">Aktivitas Transaksi</span>
+            <span class="kpi-dot dot-tx"></span>
+          </div>
+          <div class="kpi-value num" id="kpiTx">0</div>
+          <div class="kpi-meta" id="kpiTxMeta">—</div>
+        </article>
+      </section>
+
+      <section class="panel" aria-label="Diagram Laju Keuangan">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Laju &amp; Perbandingan Keuangan</h2>
+            <p class="panel-sub" id="chartSubtitle">Visualisasi arus masuk dan keluar per bulan</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Mode Grafik">
+            <button type="button" class="seg-btn chart-mode-btn is-active" data-mode="monthly" role="tab" aria-selected="true">Tahunan</button>
+            <button type="button" class="seg-btn chart-mode-btn" data-mode="compareYear" role="tab" aria-selected="false">Banding Tahun</button>
+            <button type="button" class="seg-btn chart-mode-btn" data-mode="compareMonth" role="tab" aria-selected="false">Banding Bulan</button>
+          </div>
+        </div>
+
+        <div id="chartCompareYearCtrl" class="sub-toolbar is-hidden">
+          <div class="sub-field">
+            <label for="compareYearB">Bandingkan dengan Tahun</label>
+            <select id="compareYearB" class="input-select num"></select>
+          </div>
+          <div class="sub-field">
+            <label for="compareMetric">Metrik Perbandingan</label>
+            <select id="compareMetric" class="input-select">
+              <option value="masuk">Total Pemasukan</option>
+              <option value="keluar">Total Pengeluaran</option>
+              <option value="net">Arus Kas Bersih</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="chartCompareMonthCtrl" class="sub-toolbar is-hidden">
+          <div class="sub-field">
+            <label for="compareMonthA">Bulan Pembanding A</label>
+            <select id="compareMonthA" class="input-select num"></select>
+          </div>
+          <div class="sub-field">
+            <label for="compareMonthB">Bulan Pembanding B</label>
+            <select id="compareMonthB" class="input-select num"></select>
+          </div>
+        </div>
+
+        <div class="chart-stage">
+          <canvas id="mainChart"></canvas>
+        </div>
+
+        <div id="chartInsight" class="insight-bar"></div>
+      </section>
+
+      <section class="panel" aria-label="Tabel Pemasukan per RT">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Matriks Pemasukan per RT (<span class="num" id="rtYearBadge"></span>)</h2>
+            <p class="panel-sub" id="rtTableSub">Rekap bulanan iuran setiap RT berdasarkan Periode Iuran</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Basis Data RT">
+            <button type="button" class="seg-btn rt-mode-btn is-active" data-rt-mode="periode" role="tab" aria-selected="true">Periode Iuran</button>
+            <button type="button" class="seg-btn rt-mode-btn" data-rt-mode="all" role="tab" aria-selected="false">Semua Pemasukan RT</button>
+          </div>
+        </div>
+
+        <div class="legend-strip">
+          <span class="legend-item"><i class="swatch swatch-max"></i> Tertinggi di bulan tersebut</span>
+          <span class="legend-item"><i class="swatch swatch-min"></i> Terendah (&gt; Rp 0) di bulan tersebut</span>
+          <span class="legend-item"><i class="swatch swatch-zero"></i> Belum ada setoran / Rp 0</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table rt-table" id="rtMatrixTable">
+            <thead>
+              <tr>
+                <th class="col-sticky-left">RT</th>
+                <th class="text-right">Jan</th>
+                <th class="text-right">Feb</th>
+                <th class="text-right">Mar</th>
+                <th class="text-right">Apr</th>
+                <th class="text-right">Mei</th>
+                <th class="text-right">Jun</th>
+                <th class="text-right">Jul</th>
+                <th class="text-right">Agu</th>
+                <th class="text-right">Sep</th>
+                <th class="text-right">Okt</th>
+                <th class="text-right">Nov</th>
+                <th class="text-right">Des</th>
+                <th class="text-right col-total">Total RT</th>
+              </tr>
+            </thead>
+            <tbody id="rtTableBody"></tbody>
+            <tfoot id="rtTableFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Ringkasan per Kode dan Keterangan">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Ringkasan Agregasi (SUMIF)</h2>
+            <p class="panel-sub">Pengelompokan otomatis berdasarkan KODE dan KETERANGAN secara bulanan maupun tahunan</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Jenis Pengelompokan">
+            <button type="button" class="seg-btn sum-tab-btn is-active" data-sum-tab="kode" role="tab" aria-selected="true">Per KODE</button>
+            <button type="button" class="seg-btn sum-tab-btn" data-sum-tab="keterangan" role="tab" aria-selected="false">Per KETERANGAN</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label for="summaryMonthSelect" class="sr-only">Filter Periode Bulan</label>
+            <select id="summaryMonthSelect" class="input-select">
+              <option value="all">Setahun Penuh (Tahunan)</option>
+              <option value="1">Januari</option>
+              <option value="2">Februari</option>
+              <option value="3">Maret</option>
+              <option value="4">April</option>
+              <option value="5">Mei</option>
+              <option value="6">Juni</option>
+              <option value="7">Juli</option>
+              <option value="8">Agustus</option>
+              <option value="9">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+          </div>
+
+          <div class="filter-item filter-grow">
+            <label for="summarySearch" class="sr-only">Cari Kode atau Keterangan</label>
+            <input type="search" id="summarySearch" class="input-text" placeholder="Cari kode atau keterangan...">
+          </div>
+
+          <div class="filter-item">
+            <label for="summarySort" class="sr-only">Urutkan</label>
+            <select id="summarySort" class="input-select">
+              <option value="volume">Nominal Terbesar</option>
+              <option value="masuk">Masuk Terbesar</option>
+              <option value="keluar">Keluar Terbesar</option>
+              <option value="count">Jumlah Transaksi</option>
+              <option value="label">Abjad A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th id="sumLabelCol">Kode</th>
+                <th class="text-right">Tx</th>
+                <th class="text-right">Total Masuk</th>
+                <th class="text-right">Total Keluar</th>
+                <th class="text-right">Arus Bersih</th>
+                <th class="col-share">Porsi</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+            <tfoot id="summaryTableFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Rincian Transaksi">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Rincian Transaksi</h2>
+            <p class="panel-sub" id="txCountInfo">Menampilkan seluruh catatan tahun terpilih</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-item">
+            <select id="txMonthFilter" class="input-select" aria-label="Filter Bulan Transaksi">
+              <option value="all">Semua Bulan</option>
+              <option value="1">Januari</option>
+              <option value="2">Februari</option>
+              <option value="3">Maret</option>
+              <option value="4">April</option>
+              <option value="5">Mei</option>
+              <option value="6">Juni</option>
+              <option value="7">Juli</option>
+              <option value="8">Agustus</option>
+              <option value="9">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <select id="txKodeFilter" class="input-select" aria-label="Filter Kode Transaksi">
+              <option value="all">Semua Kode</option>
+            </select>
+          </div>
+          <div class="filter-item filter-grow">
+            <input type="search" id="txSearch" class="input-text" placeholder="Filter keterangan, tanggal, atau periode...">
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table tx-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Kode</th>
+                <th>Keterangan</th>
+                <th>Periode</th>
+                <th class="text-right">Masuk</th>
+                <th class="text-right">Keluar</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar" id="txPagination"></div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <span>Laporan Keuangan Tirta Berkah</span>
+      <span class="footer-sep">•</span>
+      <span class="num" id="footerYear">—</span>
+    </footer>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <?!= include('dash_js'); ?>
+</body>
+</html>

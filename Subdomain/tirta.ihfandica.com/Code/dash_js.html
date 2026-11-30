@@ -1,1 +1,1145 @@
+<script>
+(function () {
+  'use strict';
 
+  var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var MONTHS_FULL = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  var state = {
+    meta: null,
+    records: [],
+    years: [],
+    selectedYear: null,
+    chartMode: 'monthly',
+    compareYearB: null,
+    compareMetric: 'masuk',
+    compareMonthA: '',
+    compareMonthB: '',
+    rtMode: 'periode',
+    summaryTab: 'kode',
+    summaryMonth: 'all',
+    summarySearch: '',
+    summarySort: 'volume',
+    txMonth: 'all',
+    txKode: 'all',
+    txSearch: '',
+    txPage: 1,
+    txPageSize: 15,
+    chartInstance: null,
+    theme: document.documentElement.getAttribute('data-theme') || 'light'
+  };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  var fmtIDR = new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  });
+
+  function formatRp(val) {
+    var num = Number(val) || 0;
+    var sign = num < 0 ? '-' : '';
+    return sign + 'Rp ' + fmtIDR.format(Math.abs(Math.round(num)));
+  }
+
+  function formatNum(val) {
+    var num = Number(val) || 0;
+    return fmtIDR.format(Math.round(num));
+  }
+
+  function formatCompact(val) {
+    var abs = Math.abs(val);
+    var sign = val < 0 ? '-' : '';
+    if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1).replace('.', ',') + 'M';
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1).replace('.', ',') + 'jt';
+    if (abs >= 1e3) return sign + (abs / 1e3).toFixed(0) + 'rb';
+    return sign + String(Math.round(abs));
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch (e) {
+    }
+  }
+
+  function showToast(message) {
+    var container = $('toastContainer');
+    if (!container) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 3200);
+  }
+
+  function postIframeHeight() {
+    try {
+      if (window.parent && window.parent !== window) {
+        var h = document.documentElement.scrollHeight;
+        window.parent.postMessage({ type: 'DASH_KEUANGAN_RESIZE', height: h }, '*');
+      }
+    } catch (e) {
+    }
+  }
+
+  function renderThemeIcon() {
+    var isDark = state.theme === 'dark';
+    $('themeIcon').innerHTML = isDark
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    safeStorageSet('dash_keuangan_theme', state.theme);
+    renderThemeIcon();
+    if (state.records.length) {
+      renderChart();
+    }
+  }
+
+  function loadData(forceRefresh) {
+    $('errorState').classList.add('is-hidden');
+    if (!state.records.length || forceRefresh) {
+      $('loadingState').classList.remove('is-hidden');
+      $('dashboardContent').classList.add('is-hidden');
+    }
+
+    $('btnRefresh').disabled = true;
+    $('btnExportPdf').disabled = true;
+
+    google.script.run
+      .withSuccessHandler(function (payload) {
+        $('btnRefresh').disabled = false;
+        handleDataLoaded(payload, forceRefresh);
+      })
+      .withFailureHandler(function (err) {
+        $('btnRefresh').disabled = false;
+        $('loadingState').classList.add('is-hidden');
+        $('dashboardContent').classList.add('is-hidden');
+        $('errorMessage').textContent = (err && err.message) ? err.message : 'Gagal menghubungi server Apps Script.';
+        $('errorState').classList.remove('is-hidden');
+      })
+      .getDashboardData(!!forceRefresh);
+  }
+
+  function handleDataLoaded(payload, forceRefresh) {
+    if (!payload || !Array.isArray(payload.records)) {
+      $('loadingState').classList.add('is-hidden');
+      $('errorMessage').textContent = 'Format data dari server tidak valid.';
+      $('errorState').classList.remove('is-hidden');
+      return;
+    }
+
+    state.meta = payload.meta;
+    state.records = payload.records;
+    state.years = payload.meta.years || [];
+
+    $('syncInfo').innerHTML =
+      'Diperbarui <span class="num">' + escapeHtml(payload.meta.generatedAt) +
+      '</span> • <span class="num">' + formatNum(payload.meta.totalRecords) + '</span> transaksi';
+
+    if (!state.years.length) {
+      $('loadingState').classList.add('is-hidden');
+      $('errorMessage').textContent = 'Belum ada data transaksi dengan tanggal valid di sheet DB_TRANSAKSI.';
+      $('errorState').classList.remove('is-hidden');
+      return;
+    }
+
+    var yearSel = $('yearSelect');
+    yearSel.innerHTML = state.years.map(function (y) {
+      return '<option value="' + y + '">Tahun ' + y + '</option>';
+    }).join('');
+    yearSel.disabled = false;
+
+    if (!state.selectedYear || state.years.indexOf(state.selectedYear) === -1) {
+      state.selectedYear = state.years[0];
+    }
+    yearSel.value = String(state.selectedYear);
+
+    populateCompareControls();
+    populateTxKodeFilter();
+
+    $('loadingState').classList.add('is-hidden');
+    $('dashboardContent').classList.remove('is-hidden');
+    $('btnExportPdf').disabled = false;
+
+    renderAll();
+
+    if (forceRefresh) {
+      showToast('Data berhasil diperbarui dari Spreadsheet.');
+    }
+  }
+
+  function populateCompareControls() {
+    var otherYears = state.years.filter(function (y) { return y !== state.selectedYear; });
+    var cmpYearSel = $('compareYearB');
+    if (otherYears.length) {
+      cmpYearSel.innerHTML = otherYears.map(function (y) {
+        return '<option value="' + y + '">Tahun ' + y + '</option>';
+      }).join('');
+      state.compareYearB = otherYears[0];
+    } else {
+      cmpYearSel.innerHTML = '<option value="' + state.selectedYear + '">Tahun ' + state.selectedYear + ' (Tunggal)</option>';
+      state.compareYearB = state.selectedYear;
+    }
+
+    var ymSet = {};
+    state.records.forEach(function (r) {
+      var ym = r.y + '-' + (r.m < 10 ? '0' : '') + r.m;
+      ymSet[ym] = true;
+    });
+    var ymList = Object.keys(ymSet).sort().reverse();
+    var optsHtml = ymList.map(function (ym) {
+      var p = ym.split('-');
+      var label = MONTHS_FULL[parseInt(p[1], 10) - 1] + ' ' + p[0];
+      return '<option value="' + ym + '">' + label + ' (' + ym + ')</option>';
+    }).join('');
+
+    $('compareMonthA').innerHTML = optsHtml;
+    $('compareMonthB').innerHTML = optsHtml;
+
+    if (ymList.length >= 2) {
+      state.compareMonthA = ymList[0];
+      state.compareMonthB = ymList[1];
+    } else if (ymList.length === 1) {
+      state.compareMonthA = ymList[0];
+      state.compareMonthB = ymList[0];
+    }
+    $('compareMonthA').value = state.compareMonthA;
+    $('compareMonthB').value = state.compareMonthB;
+  }
+
+  function populateTxKodeFilter() {
+    var kodeSet = {};
+    getYearRecords(state.selectedYear).forEach(function (r) {
+      kodeSet[r.k] = true;
+    });
+    var kodes = Object.keys(kodeSet).sort();
+    $('txKodeFilter').innerHTML = '<option value="all">Semua Kode</option>' +
+      kodes.map(function (k) {
+        return '<option value="' + escapeHtml(k) + '">' + escapeHtml(k) + '</option>';
+      }).join('');
+    state.txKode = 'all';
+  }
+
+  function getYearRecords(year) {
+    return state.records.filter(function (r) { return r.y === year; });
+  }
+
+  function computeYearStats(year) {
+    var recs = getYearRecords(year);
+    var masuk = 0;
+    var keluar = 0;
+    var activeMonths = {};
+
+    for (var i = 0; i < recs.length; i++) {
+      masuk += recs[i].i;
+      keluar += recs[i].o;
+      activeMonths[recs[i].m] = true;
+    }
+
+    var monthCount = Object.keys(activeMonths).length || 1;
+    return {
+      masuk: masuk,
+      keluar: keluar,
+      net: masuk - keluar,
+      count: recs.length,
+      activeMonths: monthCount,
+      avgMasuk: masuk / monthCount,
+      avgKeluar: keluar / monthCount
+    };
+  }
+
+  function computeMonthlySeries(year) {
+    var masuk = new Array(12).fill(0);
+    var keluar = new Array(12).fill(0);
+    var net = new Array(12).fill(0);
+
+    var recs = getYearRecords(year);
+    for (var i = 0; i < recs.length; i++) {
+      var idx = recs[i].m - 1;
+      if (idx >= 0 && idx < 12) {
+        masuk[idx] += recs[i].i;
+        keluar[idx] += recs[i].o;
+      }
+    }
+    for (var m = 0; m < 12; m++) {
+      net[m] = masuk[m] - keluar[m];
+    }
+    return { masuk: masuk, keluar: keluar, net: net };
+  }
+
+  function buildRTMatrix(year, mode) {
+    var rtMap = {};
+    var monthTotals = new Array(12).fill(0);
+    var matchedCount = 0;
+
+    for (var i = 0; i < state.records.length; i++) {
+      var r = state.records[i];
+      if (!r.r || r.i <= 0) continue;
+
+      var targetYear, targetMonth;
+      if (mode === 'periode') {
+        if (!r.p) continue;
+        var pp = r.p.split('-');
+        targetYear = parseInt(pp[0], 10);
+        targetMonth = parseInt(pp[1], 10);
+      } else {
+        targetYear = r.y;
+        targetMonth = r.m;
+      }
+
+      if (targetYear !== year || targetMonth < 1 || targetMonth > 12) continue;
+
+      if (!rtMap[r.r]) {
+        rtMap[r.r] = new Array(12).fill(0);
+      }
+      rtMap[r.r][targetMonth - 1] += r.i;
+      monthTotals[targetMonth - 1] += r.i;
+      matchedCount++;
+    }
+
+    var rtKeys = Object.keys(rtMap).sort(function (a, b) {
+      var na = parseInt(a.replace(/\D/g, ''), 10) || 0;
+      var nb = parseInt(b.replace(/\D/g, ''), 10) || 0;
+      return na - nb || a.localeCompare(b);
+    });
+
+    var monthMax = new Array(12).fill(0);
+    var monthMin = new Array(12).fill(Infinity);
+
+    for (var m = 0; m < 12; m++) {
+      for (var k = 0; k < rtKeys.length; k++) {
+        var val = rtMap[rtKeys[k]][m];
+        if (val > 0) {
+          if (val > monthMax[m]) monthMax[m] = val;
+          if (val < monthMin[m]) monthMin[m] = val;
+        }
+      }
+      if (monthMin[m] === Infinity) monthMin[m] = 0;
+    }
+
+    var rows = rtKeys.map(function (rt) {
+      var vals = rtMap[rt];
+      var total = vals.reduce(function (acc, v) { return acc + v; }, 0);
+      return { rt: rt, months: vals, total: total };
+    });
+
+    var grandTotal = monthTotals.reduce(function (acc, v) { return acc + v; }, 0);
+
+    return {
+      rows: rows,
+      monthTotals: monthTotals,
+      monthMax: monthMax,
+      monthMin: monthMin,
+      grandTotal: grandTotal,
+      matchedCount: matchedCount
+    };
+  }
+
+  function buildGroupSummary(year, monthFilter, groupBy) {
+    var map = {};
+    var grandMasuk = 0;
+    var grandKeluar = 0;
+    var grandTx = 0;
+
+    var recs = getYearRecords(year);
+    for (var i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      if (monthFilter !== 'all' && r.m !== parseInt(monthFilter, 10)) continue;
+
+      var key = groupBy === 'kode' ? r.k : r.d;
+      if (!map[key]) {
+        map[key] = { label: key, kodeHint: r.k, count: 0, masuk: 0, keluar: 0 };
+      }
+      map[key].count += 1;
+      map[key].masuk += r.i;
+      map[key].keluar += r.o;
+
+      grandMasuk += r.i;
+      grandKeluar += r.o;
+      grandTx += 1;
+    }
+
+    var totalVolume = grandMasuk + grandKeluar || 1;
+    var list = Object.keys(map).map(function (k) {
+      var item = map[k];
+      item.net = item.masuk - item.keluar;
+      item.volume = item.masuk + item.keluar;
+      item.share = (item.volume / totalVolume) * 100;
+      return item;
+    });
+
+    return {
+      items: list,
+      grandMasuk: grandMasuk,
+      grandKeluar: grandKeluar,
+      grandNet: grandMasuk - grandKeluar,
+      grandTx: grandTx
+    };
+  }
+
+  function renderAll() {
+    $('rtYearBadge').textContent = state.selectedYear;
+    $('footerYear').textContent = 'Tahun Buku ' + state.selectedYear;
+    renderKPIs();
+    renderChart();
+    renderRTTable();
+    renderSummaryTable();
+    renderTxTable();
+    setTimeout(postIframeHeight, 120);
+  }
+
+  function renderKPIs() {
+    var curr = computeYearStats(state.selectedYear);
+    var prevYear = state.selectedYear - 1;
+    var hasPrev = state.years.indexOf(prevYear) !== -1;
+    var prev = hasPrev ? computeYearStats(prevYear) : null;
+
+    $('kpiMasuk').textContent = formatRp(curr.masuk);
+    $('kpiKeluar').textContent = formatRp(curr.keluar);
+    $('kpiNet').textContent = formatRp(curr.net);
+    $('kpiNet').className = 'kpi-value num ' + (curr.net >= 0 ? 'text-in' : 'text-out');
+    $('kpiTx').textContent = formatNum(curr.count);
+
+    if (hasPrev && prev.masuk > 0) {
+      var dIn = ((curr.masuk - prev.masuk) / prev.masuk) * 100;
+      $('kpiMasukMeta').innerHTML =
+        '<span class="delta-pill num ' + (dIn >= 0 ? 'delta-up' : 'delta-down') + '">' +
+        (dIn >= 0 ? '+' : '') + dIn.toFixed(1) + '%</span> vs ' + prevYear;
+    } else {
+      $('kpiMasukMeta').innerHTML = 'Rata-rata <span class="num">' + formatRp(curr.avgMasuk) + '</span>/bln';
+    }
+
+    var rasio = curr.masuk > 0 ? (curr.keluar / curr.masuk) * 100 : 0;
+    if (hasPrev && prev.keluar > 0) {
+      var dOut = ((curr.keluar - prev.keluar) / prev.keluar) * 100;
+      $('kpiKeluarMeta').innerHTML =
+        '<span class="delta-pill num ' + (dOut <= 0 ? 'delta-up' : 'delta-down') + '">' +
+        (dOut >= 0 ? '+' : '') + dOut.toFixed(1) + '%</span> Rasio <span class="num">' + rasio.toFixed(1) + '%</span>';
+    } else {
+      $('kpiKeluarMeta').innerHTML = 'Rasio belanja <span class="num">' + rasio.toFixed(1) + '%</span> dari masuk';
+    }
+
+    $('kpiNetMeta').innerHTML = curr.net >= 0
+      ? '<span class="delta-pill delta-up">Surplus</span> Tahun ' + state.selectedYear
+      : '<span class="delta-pill delta-down">Defisit</span> Tahun ' + state.selectedYear;
+
+    $('kpiTxMeta').innerHTML = 'Aktif di <span class="num">' + curr.activeMonths + '</span> bulan berjalan';
+  }
+
+  function getChartPalette(forceLight) {
+    var isDark = !forceLight && state.theme === 'dark';
+    return {
+      text: isDark ? '#cbd5e1' : '#334155',
+      muted: isDark ? '#94a3b8' : '#64748b',
+      grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+      inBg: isDark ? 'rgba(52, 211, 153, 0.85)' : 'rgba(5, 150, 105, 0.85)',
+      outBg: isDark ? 'rgba(251, 113, 133, 0.85)' : 'rgba(220, 38, 38, 0.82)',
+      aBg: isDark ? 'rgba(59, 130, 246, 0.88)' : 'rgba(37, 99, 235, 0.88)',
+      bBg: isDark ? 'rgba(251, 191, 36, 0.82)' : 'rgba(217, 119, 6, 0.78)',
+      tooltipBg: isDark ? '#0f172a' : '#0f172a'
+    };
+  }
+
+  function buildChartConfig(forceLight) {
+    var pal = getChartPalette(forceLight);
+    var labels = [];
+    var datasets = [];
+    var insightHtml = '';
+    var subtitle = '';
+
+    if (state.chartMode === 'monthly') {
+      var s = computeMonthlySeries(state.selectedYear);
+      labels = MONTHS_SHORT;
+      datasets = [
+        { label: 'Pemasukan', data: s.masuk, backgroundColor: pal.inBg, borderRadius: 5, maxBarThickness: 28 },
+        { label: 'Pengeluaran', data: s.keluar, backgroundColor: pal.outBg, borderRadius: 5, maxBarThickness: 28 }
+      ];
+      subtitle = 'Arus pemasukan dan pengeluaran bulanan Tahun ' + state.selectedYear;
+
+      var bestInIdx = s.masuk.indexOf(Math.max.apply(null, s.masuk));
+      var bestOutIdx = s.keluar.indexOf(Math.max.apply(null, s.keluar));
+      insightHtml =
+        '<span>Pemasukan tertinggi: <strong>' + MONTHS_FULL[bestInIdx] + '</strong> (<span class="num text-in">' + formatRp(s.masuk[bestInIdx]) + '</span>)</span>' +
+        '<span>Pengeluaran tertinggi: <strong>' + MONTHS_FULL[bestOutIdx] + '</strong> (<span class="num text-out">' + formatRp(s.keluar[bestOutIdx]) + '</span>)</span>';
+    } else if (state.chartMode === 'compareYear') {
+      var yearA = state.selectedYear;
+      var yearB = parseInt(state.compareYearB, 10) || yearA;
+      var metric = state.compareMetric;
+      var sA = computeMonthlySeries(yearA)[metric];
+      var sB = computeMonthlySeries(yearB)[metric];
+      var metricName = metric === 'masuk' ? 'Pemasukan' : metric === 'keluar' ? 'Pengeluaran' : 'Arus Kas Bersih';
+
+      labels = MONTHS_SHORT;
+      datasets = [
+        { label: metricName + ' ' + yearA, data: sA, backgroundColor: pal.aBg, borderRadius: 5, maxBarThickness: 28 },
+        { label: metricName + ' ' + yearB, data: sB, backgroundColor: pal.bBg, borderRadius: 5, maxBarThickness: 28 }
+      ];
+      subtitle = 'Perbandingan ' + metricName + ' Bulanan: ' + yearA + ' vs ' + yearB;
+
+      var sumA = sA.reduce(function (a, b) { return a + b; }, 0);
+      var sumB = sB.reduce(function (a, b) { return a + b; }, 0);
+      var diff = sumA - sumB;
+      var pct = sumB !== 0 ? ((diff / Math.abs(sumB)) * 100).toFixed(1) + '%' : 'N/A';
+
+      insightHtml =
+        '<span>Total ' + yearA + ': <strong class="num">' + formatRp(sumA) + '</strong> vs ' + yearB + ': <strong class="num">' + formatRp(sumB) + '</strong></span>' +
+        '<span>Selisih: <strong class="num ' + (diff >= 0 ? 'text-in' : 'text-out') + '">' + (diff >= 0 ? '+' : '') + formatRp(diff) + ' (' + pct + ')</strong></span>';
+    } else {
+      var ymA = state.compareMonthA;
+      var ymB = state.compareMonthB;
+
+      function aggMonth(ym) {
+        var res = { masuk: 0, keluar: 0, byKode: {} };
+        if (!ym) return res;
+        var p = ym.split('-');
+        var y = parseInt(p[0], 10), m = parseInt(p[1], 10);
+        state.records.forEach(function (r) {
+          if (r.y === y && r.m === m) {
+            res.masuk += r.i;
+            res.keluar += r.o;
+            res.byKode[r.k] = (res.byKode[r.k] || 0) + (r.i + r.o);
+          }
+        });
+        res.net = res.masuk - res.keluar;
+        return res;
+      }
+
+      var dataA = aggMonth(ymA);
+      var dataB = aggMonth(ymB);
+
+      var kodeKeys = Object.keys(Object.assign({}, dataA.byKode, dataB.byKode)).sort();
+      labels = ['Total Masuk', 'Total Keluar', 'Arus Bersih'].concat(kodeKeys.map(function (k) { return 'Kode: ' + k; }));
+
+      var valsA = [dataA.masuk, dataA.keluar, dataA.net].concat(kodeKeys.map(function (k) { return dataA.byKode[k] || 0; }));
+      var valsB = [dataB.masuk, dataB.keluar, dataB.net].concat(kodeKeys.map(function (k) { return dataB.byKode[k] || 0; }));
+
+      datasets = [
+        { label: ymA || 'Bulan A', data: valsA, backgroundColor: pal.aBg, borderRadius: 5, maxBarThickness: 32 },
+        { label: ymB || 'Bulan B', data: valsB, backgroundColor: pal.bBg, borderRadius: 5, maxBarThickness: 32 }
+      ];
+      subtitle = 'Perbandingan Detail Bulanan & Per Kode: ' + ymA + ' vs ' + ymB;
+
+      var diffNet = dataA.net - dataB.net;
+      insightHtml =
+        '<span>Arus Bersih ' + escapeHtml(ymA) + ': <strong class="num">' + formatRp(dataA.net) + '</strong> vs ' + escapeHtml(ymB) + ': <strong class="num">' + formatRp(dataB.net) + '</strong></span>' +
+        '<span>Selisih Bersih: <strong class="num ' + (diffNet >= 0 ? 'text-in' : 'text-out') + '">' + (diffNet >= 0 ? '+' : '') + formatRp(diffNet) + '</strong></span>';
+    }
+
+    return {
+      subtitle: subtitle,
+      insightHtml: insightHtml,
+      config: {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: forceLight ? false : { duration: 350 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                color: pal.text,
+                usePointStyle: true,
+                pointStyle: 'rectRounded',
+                boxWidth: 10,
+                font: { family: "'IBM Plex Sans', sans-serif", size: 12, weight: '600' }
+              }
+            },
+            tooltip: {
+              backgroundColor: pal.tooltipBg,
+              titleFont: { family: "'IBM Plex Sans', sans-serif", size: 12, weight: '700' },
+              bodyFont: { family: "'IBM Plex Mono', monospace", size: 12 },
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: function (ctx) {
+                  return ' ' + ctx.dataset.label + ': ' + formatRp(ctx.parsed.y);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: pal.muted,
+                font: { family: "'IBM Plex Mono', monospace", size: 11 }
+              }
+            },
+            y: {
+              grid: { color: pal.grid },
+              border: { display: false },
+              ticks: {
+                color: pal.muted,
+                font: { family: "'IBM Plex Mono', monospace", size: 11 },
+                callback: function (v) { return formatCompact(v); }
+              }
+            }
+          }
+        }
+      }
+    };
+  }
+
+  function renderChart() {
+    if (typeof window.Chart === 'undefined') {
+      setTimeout(renderChart, 150);
+      return;
+    }
+
+    $('chartCompareYearCtrl').classList.toggle('is-hidden', state.chartMode !== 'compareYear');
+    $('chartCompareMonthCtrl').classList.toggle('is-hidden', state.chartMode !== 'compareMonth');
+
+    var built = buildChartConfig(false);
+    $('chartSubtitle').textContent = built.subtitle;
+    $('chartInsight').innerHTML = built.insightHtml;
+
+    var ctx = $('mainChart').getContext('2d');
+    if (state.chartInstance) {
+      state.chartInstance.destroy();
+    }
+    state.chartInstance = new window.Chart(ctx, built.config);
+  }
+
+  function renderRTTable() {
+    var matrix = buildRTMatrix(state.selectedYear, state.rtMode);
+    $('rtTableSub').textContent = state.rtMode === 'periode'
+      ? 'Rekap bulanan iuran setiap RT berdasarkan kolom PERIODE IURAN tahun ' + state.selectedYear
+      : 'Seluruh pemasukan berlabel RT berdasarkan TANGGAL transaksi tahun ' + state.selectedYear;
+
+    var tbody = $('rtTableBody');
+    var tfoot = $('rtTableFoot');
+
+    if (!matrix.rows.length) {
+      tbody.innerHTML = '<tr><td colspan="14" class="empty-row">Tidak ada data pemasukan per RT untuk mode dan tahun ' + state.selectedYear + '. Coba ganti ke mode "Semua Pemasukan RT".</td></tr>';
+      tfoot.innerHTML = '';
+      return;
+    }
+
+    var bodyHtml = matrix.rows.map(function (row) {
+      var cells = row.months.map(function (val, mIdx) {
+        if (val <= 0) {
+          return '<td class="text-right num cell-zero">—</td>';
+        }
+        var cls = 'text-right num';
+        var title = MONTHS_FULL[mIdx] + ' • ' + row.rt + ': ' + formatRp(val);
+        var isMax = val === matrix.monthMax[mIdx] && matrix.monthMax[mIdx] > 0;
+        var isMin = val === matrix.monthMin[mIdx] && matrix.monthMin[mIdx] > 0 && matrix.monthMin[mIdx] < matrix.monthMax[mIdx];
+
+        if (isMax) {
+          cls += ' cell-max';
+          title += ' (Tertinggi)';
+        } else if (isMin) {
+          cls += ' cell-min';
+          title += ' (Terendah)';
+        }
+        return '<td class="' + cls + '" title="' + escapeHtml(title) + '">' + formatNum(val) + '</td>';
+      }).join('');
+
+      return '<tr>' +
+        '<td class="col-sticky-left num">' + escapeHtml(row.rt) + '</td>' +
+        cells +
+        '<td class="text-right num col-total">' + formatNum(row.total) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    tbody.innerHTML = bodyHtml;
+
+    var footCells = matrix.monthTotals.map(function (tot) {
+      return '<td class="text-right num">' + (tot > 0 ? formatNum(tot) : '—') + '</td>';
+    }).join('');
+
+    tfoot.innerHTML = '<tr>' +
+      '<td class="col-sticky-left">TOTAL</td>' +
+      footCells +
+      '<td class="text-right num col-total">' + formatRp(matrix.grandTotal) + '</td>' +
+      '</tr>';
+  }
+
+  function renderSummaryTable() {
+    var summary = buildGroupSummary(state.selectedYear, state.summaryMonth, state.summaryTab);
+    $('sumLabelCol').textContent = state.summaryTab === 'kode' ? 'Kode' : 'Keterangan';
+
+    var q = state.summarySearch.trim().toLowerCase();
+    var items = summary.items.filter(function (it) {
+      return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.kodeHint.toLowerCase().indexOf(q) !== -1;
+    });
+
+    items.sort(function (a, b) {
+      if (state.summarySort === 'masuk') return b.masuk - a.masuk || b.volume - a.volume;
+      if (state.summarySort === 'keluar') return b.keluar - a.keluar || b.volume - a.volume;
+      if (state.summarySort === 'count') return b.count - a.count || b.volume - a.volume;
+      if (state.summarySort === 'label') return a.label.localeCompare(b.label);
+      return b.volume - a.volume;
+    });
+
+    var tbody = $('summaryTableBody');
+    var tfoot = $('summaryTableFoot');
+
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Tidak ada data yang cocok dengan filter pencarian.</td></tr>';
+      tfoot.innerHTML = '';
+      return;
+    }
+
+    var fMasuk = 0, fKeluar = 0, fTx = 0;
+
+    tbody.innerHTML = items.map(function (it) {
+      fMasuk += it.masuk;
+      fKeluar += it.keluar;
+      fTx += it.count;
+
+      var pillClass = it.masuk > 0 && it.keluar === 0 ? 'pill-in' : (it.keluar > 0 && it.masuk === 0 ? 'pill-out' : 'pill-mix');
+      var fillClass = it.masuk >= it.keluar ? 'fill-in' : 'fill-out';
+
+      var labelHtml = state.summaryTab === 'kode'
+        ? '<span class="code-pill ' + pillClass + '">' + escapeHtml(it.label) + '</span>'
+        : '<span class="code-pill ' + pillClass + '" style="margin-right:8px;">' + escapeHtml(it.kodeHint) + '</span>' + escapeHtml(it.label);
+
+      return '<tr>' +
+        '<td>' + labelHtml + '</td>' +
+        '<td class="text-right num">' + formatNum(it.count) + '</td>' +
+        '<td class="text-right num ' + (it.masuk > 0 ? 'text-in' : 'text-muted') + '">' + (it.masuk > 0 ? formatRp(it.masuk) : '—') + '</td>' +
+        '<td class="text-right num ' + (it.keluar > 0 ? 'text-out' : 'text-muted') + '">' + (it.keluar > 0 ? formatRp(it.keluar) : '—') + '</td>' +
+        '<td class="text-right num ' + (it.net >= 0 ? 'text-in' : 'text-out') + '">' + formatRp(it.net) + '</td>' +
+        '<td class="col-share">' +
+          '<div class="share-wrap">' +
+            '<div class="share-track"><div class="share-fill ' + fillClass + '" style="width:' + Math.min(100, it.share).toFixed(1) + '%"></div></div>' +
+            '<span class="num" style="min-width:44px;text-align:right;">' + it.share.toFixed(1) + '%</span>' +
+          '</div>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+
+    var fNet = fMasuk - fKeluar;
+    tfoot.innerHTML = '<tr>' +
+      '<td>TOTAL (' + items.length + ' kelompok)</td>' +
+      '<td class="text-right num">' + formatNum(fTx) + '</td>' +
+      '<td class="text-right num text-in">' + formatRp(fMasuk) + '</td>' +
+      '<td class="text-right num text-out">' + formatRp(fKeluar) + '</td>' +
+      '<td class="text-right num ' + (fNet >= 0 ? 'text-in' : 'text-out') + '">' + formatRp(fNet) + '</td>' +
+      '<td class="text-right num">100.0%</td>' +
+      '</tr>';
+  }
+
+  function renderTxTable() {
+    var q = state.txSearch.trim().toLowerCase();
+    var filtered = getYearRecords(state.selectedYear).filter(function (r) {
+      if (state.txMonth !== 'all' && r.m !== parseInt(state.txMonth, 10)) return false;
+      if (state.txKode !== 'all' && r.k !== state.txKode) return false;
+      if (q) {
+        var hay = (r.t + ' ' + r.k + ' ' + r.d + ' ' + r.p).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var totalPages = Math.max(1, Math.ceil(filtered.length / state.txPageSize));
+    if (state.txPage > totalPages) state.txPage = totalPages;
+
+    var start = (state.txPage - 1) * state.txPageSize;
+    var slice = filtered.slice(start, start + state.txPageSize);
+
+    $('txCountInfo').innerHTML = 'Menampilkan <span class="num">' + formatNum(filtered.length) + '</span> catatan transaksi pada Tahun <span class="num">' + state.selectedYear + '</span>';
+
+    var tbody = $('txTableBody');
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Tidak ada transaksi sesuai filter.</td></tr>';
+      $('txPagination').innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = slice.map(function (r) {
+      var pillClass = r.i > 0 && r.o === 0 ? 'pill-in' : (r.o > 0 && r.i === 0 ? 'pill-out' : 'pill-mix');
+      return '<tr>' +
+        '<td class="num">' + escapeHtml(r.t) + '</td>' +
+        '<td><span class="code-pill ' + pillClass + '">' + escapeHtml(r.k) + '</span></td>' +
+        '<td class="col-desc">' + escapeHtml(r.d) + '</td>' +
+        '<td class="num text-muted">' + (r.p ? escapeHtml(r.p) : '—') + '</td>' +
+        '<td class="text-right num ' + (r.i > 0 ? 'text-in' : 'text-muted') + '">' + (r.i > 0 ? formatRp(r.i) : '—') + '</td>' +
+        '<td class="text-right num ' + (r.o > 0 ? 'text-out' : 'text-muted') + '">' + (r.o > 0 ? formatRp(r.o) : '—') + '</td>' +
+        '</tr>';
+    }).join('');
+
+    $('txPagination').innerHTML =
+      '<span>Halaman <strong class="num">' + state.txPage + '</strong> dari <strong class="num">' + totalPages + '</strong></span>' +
+      '<div class="page-btns">' +
+        '<button type="button" class="btn" id="btnTxPrev" ' + (state.txPage <= 1 ? 'disabled' : '') + '>Sebelumnya</button>' +
+        '<button type="button" class="btn" id="btnTxNext" ' + (state.txPage >= totalPages ? 'disabled' : '') + '>Berikutnya</button>' +
+      '</div>';
+
+    var prevBtn = $('btnTxPrev');
+    var nextBtn = $('btnTxNext');
+    if (prevBtn) prevBtn.onclick = function () { state.txPage--; renderTxTable(); };
+    if (nextBtn) nextBtn.onclick = function () { state.txPage++; renderTxTable(); };
+  }
+
+  function renderLightChartDataUrl() {
+    var offCanvas = document.createElement('canvas');
+    offCanvas.width = 1100;
+    offCanvas.height = 420;
+    var ctx = offCanvas.getContext('2d');
+
+    var built = buildChartConfig(true);
+    built.config.options.responsive = false;
+    built.config.options.maintainAspectRatio = false;
+    built.config.options.devicePixelRatio = 2;
+
+    built.config.plugins = [{
+      id: 'whiteBg',
+      beforeDraw: function (chart) {
+        var c = chart.ctx;
+        c.save();
+        c.fillStyle = '#ffffff';
+        c.fillRect(0, 0, chart.width, chart.height);
+        c.restore();
+      }
+    }];
+
+    var tempChart = new window.Chart(ctx, built.config);
+    var dataUrl = offCanvas.toDataURL('image/png', 1.0);
+    tempChart.destroy();
+    return { dataUrl: dataUrl, subtitle: built.subtitle };
+  }
+
+  function exportToPDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('Library PDF sedang dimuat, silakan coba beberapa detik lagi.');
+      return;
+    }
+
+    var btn = $('btnExportPdf');
+    btn.disabled = true;
+    showToast('Menyusun dokumen PDF standar laporan...');
+
+    setTimeout(function () {
+      try {
+        var jsPDF = window.jspdf.jsPDF;
+        var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        var pageW = doc.internal.pageSize.getWidth();
+        var pageH = doc.internal.pageSize.getHeight();
+        var year = state.selectedYear;
+        var stats = computeYearStats(year);
+        var nowStr = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 24, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text((state.meta.title || 'LAPORAN KEUANGAN') + ' — TAHUN ' + year, 14, 11);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(203, 213, 225);
+        doc.text('Dicetak: ' + nowStr + '  |  Total Catatan Tahun ' + year + ': ' + formatNum(stats.count) + ' transaksi', 14, 18);
+
+        doc.autoTable({
+          startY: 30,
+          head: [['TOTAL PEMASUKAN', 'TOTAL PENGELUARAN', 'ARUS KAS BERSIH', 'RATA-RATA MASUK / BLN', 'STATUS']],
+          body: [[
+            formatRp(stats.masuk),
+            formatRp(stats.keluar),
+            formatRp(stats.net),
+            formatRp(stats.avgMasuk),
+            stats.net >= 0 ? 'SURPLUS' : 'DEFISIT'
+          ]],
+          theme: 'grid',
+          styles: { font: 'courier', fontSize: 9.5, halign: 'right', cellPadding: 3.5 },
+          headStyles: { font: 'helvetica', fontStyle: 'bold', fontSize: 8, halign: 'center', fillColor: [241, 245, 249], textColor: [51, 65, 85] },
+          columnStyles: {
+            0: { textColor: [5, 150, 105], fontStyle: 'bold' },
+            1: { textColor: [220, 38, 38], fontStyle: 'bold' },
+            2: { textColor: stats.net >= 0 ? [5, 150, 105] : [220, 38, 38], fontStyle: 'bold' },
+            4: { font: 'helvetica', halign: 'center', fontStyle: 'bold', textColor: stats.net >= 0 ? [5, 150, 105] : [220, 38, 38] }
+          },
+          margin: { left: 14, right: 14 }
+        });
+
+        var chartImg = renderLightChartDataUrl();
+        var chartY = doc.lastAutoTable.finalY + 8;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Grafik: ' + chartImg.subtitle, 14, chartY);
+
+        var imgW = pageW - 28;
+        var imgH = Math.min(102, pageH - chartY - 18);
+        doc.addImage(chartImg.dataUrl, 'PNG', 14, chartY + 3, imgW, imgH);
+
+        doc.addPage('a4', 'landscape');
+        var matrix = buildRTMatrix(year, state.rtMode);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Matriks Pemasukan per RT — Tahun ' + year, 14, 15);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Basis: ' + (state.rtMode === 'periode' ? 'Periode Iuran' : 'Semua Pemasukan RT') + '  |  Hijau = Tertinggi bulan tsb  |  Merah = Terendah (> 0) bulan tsb', 14, 20.5);
+
+        if (matrix.rows.length) {
+          var rtHead = [['RT'].concat(MONTHS_SHORT).concat(['TOTAL RT'])];
+          var rtBody = matrix.rows.map(function (row) {
+            return [row.rt]
+              .concat(row.months.map(function (v) { return v > 0 ? formatNum(v) : '-'; }))
+              .concat([formatNum(row.total)]);
+          });
+          var rtFoot = [['TOTAL']
+            .concat(matrix.monthTotals.map(function (v) { return v > 0 ? formatNum(v) : '-'; }))
+            .concat([formatNum(matrix.grandTotal)])];
+
+          doc.autoTable({
+            startY: 25,
+            head: rtHead,
+            body: rtBody,
+            foot: rtFoot,
+            theme: 'grid',
+            styles: { font: 'courier', fontSize: 7.5, halign: 'right', cellPadding: 2.2, lineColor: [226, 232, 240] },
+            headStyles: { font: 'helvetica', fontStyle: 'bold', fontSize: 7.5, fillColor: [30, 41, 59], textColor: [255, 255, 255], halign: 'center' },
+            footStyles: { font: 'courier', fontStyle: 'bold', fontSize: 7.5, fillColor: [241, 245, 249], textColor: [15, 23, 42] },
+            columnStyles: {
+              0: { halign: 'left', fontStyle: 'bold', cellWidth: 16 },
+              13: { fontStyle: 'bold', fillColor: [248, 250, 252] }
+            },
+            didParseCell: function (data) {
+              if (data.section === 'body' && data.column.index >= 1 && data.column.index <= 12) {
+                var rIdx = data.row.index;
+                var mIdx = data.column.index - 1;
+                var val = matrix.rows[rIdx].months[mIdx];
+                if (val > 0) {
+                  if (val === matrix.monthMax[mIdx]) {
+                    data.cell.styles.fillColor = [209, 250, 229];
+                    data.cell.styles.textColor = [6, 95, 70];
+                    data.cell.styles.fontStyle = 'bold';
+                  } else if (val === matrix.monthMin[mIdx] && matrix.monthMin[mIdx] < matrix.monthMax[mIdx]) {
+                    data.cell.styles.fillColor = [254, 226, 226];
+                    data.cell.styles.textColor = [153, 27, 27];
+                    data.cell.styles.fontStyle = 'bold';
+                  }
+                } else {
+                  data.cell.styles.textColor = [148, 163, 184];
+                }
+              }
+            },
+            margin: { left: 14, right: 14 }
+          });
+        } else {
+          doc.setFontSize(9.5);
+          doc.text('Tidak ada data pemasukan RT pada periode ini.', 14, 32);
+        }
+
+        doc.addPage('a4', 'landscape');
+        var sumKode = buildGroupSummary(year, state.summaryMonth, 'kode');
+        var sumKet = buildGroupSummary(year, state.summaryMonth, 'keterangan');
+        var periodTitle = state.summaryMonth === 'all'
+          ? 'Tahun ' + year
+          : MONTHS_FULL[parseInt(state.summaryMonth, 10) - 1] + ' ' + year;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Ringkasan Agregasi per KODE — ' + periodTitle, 14, 15);
+
+        sumKode.items.sort(function (a, b) { return b.volume - a.volume; });
+        doc.autoTable({
+          startY: 19,
+          head: [['KODE', 'JUMLAH TX', 'TOTAL MASUK', 'TOTAL KELUAR', 'ARUS BERSIH', 'PORSI']],
+          body: sumKode.items.map(function (it) {
+            return [it.label, formatNum(it.count), formatRp(it.masuk), formatRp(it.keluar), formatRp(it.net), it.share.toFixed(1) + '%'];
+          }),
+          foot: [['TOTAL', formatNum(sumKode.grandTx), formatRp(sumKode.grandMasuk), formatRp(sumKode.grandKeluar), formatRp(sumKode.grandNet), '100.0%']],
+          theme: 'grid',
+          styles: { font: 'courier', fontSize: 8.5, halign: 'right', cellPadding: 2.6 },
+          headStyles: { font: 'helvetica', fontStyle: 'bold', fillColor: [30, 41, 59], textColor: [255, 255, 255] },
+          footStyles: { font: 'courier', fontStyle: 'bold', fillColor: [241, 245, 249], textColor: [15, 23, 42] },
+          columnStyles: { 0: { font: 'helvetica', fontStyle: 'bold', halign: 'left' } },
+          margin: { left: 14, right: 14 }
+        });
+
+        var nextY = doc.lastAutoTable.finalY + 10;
+        if (nextY > pageH - 45) {
+          doc.addPage('a4', 'landscape');
+          nextY = 16;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Ringkasan Agregasi per KETERANGAN — ' + periodTitle, 14, nextY);
+
+        sumKet.items.sort(function (a, b) { return b.volume - a.volume; });
+        doc.autoTable({
+          startY: nextY + 4,
+          head: [['KODE', 'KETERANGAN', 'TX', 'TOTAL MASUK', 'TOTAL KELUAR', 'ARUS BERSIH']],
+          body: sumKet.items.map(function (it) {
+            return [it.kodeHint, it.label, formatNum(it.count), formatRp(it.masuk), formatRp(it.keluar), formatRp(it.net)];
+          }),
+          foot: [['', 'TOTAL', formatNum(sumKet.grandTx), formatRp(sumKet.grandMasuk), formatRp(sumKet.grandKeluar), formatRp(sumKet.grandNet)]],
+          theme: 'grid',
+          styles: { font: 'courier', fontSize: 8, halign: 'right', cellPadding: 2.3 },
+          headStyles: { font: 'helvetica', fontStyle: 'bold', fillColor: [30, 41, 59], textColor: [255, 255, 255] },
+          footStyles: { font: 'courier', fontStyle: 'bold', fillColor: [241, 245, 249], textColor: [15, 23, 42] },
+          columnStyles: {
+            0: { font: 'helvetica', fontStyle: 'bold', halign: 'center', cellWidth: 18 },
+            1: { font: 'helvetica', halign: 'left' }
+          },
+          margin: { left: 14, right: 14 }
+        });
+
+        var pageCount = doc.internal.getNumberOfPages();
+        for (var p = 1; p <= pageCount; p++) {
+          doc.setPage(p);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(148, 163, 184);
+          doc.text('Dokumen dihasilkan otomatis dari Dashboard Laporan Keuangan', 14, pageH - 6);
+          doc.text('Halaman ' + p + ' dari ' + pageCount, pageW - 14, pageH - 6, { align: 'right' });
+        }
+
+        var fileName = 'Laporan_Keuangan_' + year + '.pdf';
+        doc.save(fileName);
+        showToast('PDF berhasil diunduh: ' + fileName);
+      } catch (err) {
+        showToast('Gagal mengekspor PDF: ' + (err && err.message ? err.message : 'Error tidak diketahui'));
+      } finally {
+        btn.disabled = false;
+      }
+    }, 80);
+  }
+
+  function bindEvents() {
+    $('btnThemeToggle').addEventListener('click', toggleTheme);
+    $('btnRefresh').addEventListener('click', function () { loadData(true); });
+    $('btnRetry').addEventListener('click', function () { loadData(true); });
+    $('btnExportPdf').addEventListener('click', exportToPDF);
+
+    $('yearSelect').addEventListener('change', function (e) {
+      state.selectedYear = parseInt(e.target.value, 10);
+      state.txPage = 1;
+      populateCompareControls();
+      populateTxKodeFilter();
+      renderAll();
+    });
+
+    document.querySelectorAll('.chart-mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.chart-mode-btn').forEach(function (b) {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+        state.chartMode = btn.getAttribute('data-mode');
+        renderChart();
+        setTimeout(postIframeHeight, 100);
+      });
+    });
+
+    $('compareYearB').addEventListener('change', function (e) {
+      state.compareYearB = parseInt(e.target.value, 10);
+      renderChart();
+    });
+    $('compareMetric').addEventListener('change', function (e) {
+      state.compareMetric = e.target.value;
+      renderChart();
+    });
+    $('compareMonthA').addEventListener('change', function (e) {
+      state.compareMonthA = e.target.value;
+      renderChart();
+    });
+    $('compareMonthB').addEventListener('change', function (e) {
+      state.compareMonthB = e.target.value;
+      renderChart();
+    });
+
+    document.querySelectorAll('.rt-mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.rt-mode-btn').forEach(function (b) {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+        state.rtMode = btn.getAttribute('data-rt-mode');
+        renderRTTable();
+      });
+    });
+
+    document.querySelectorAll('.sum-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.sum-tab-btn').forEach(function (b) {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+        state.summaryTab = btn.getAttribute('data-sum-tab');
+        renderSummaryTable();
+      });
+    });
+
+    $('summaryMonthSelect').addEventListener('change', function (e) {
+      state.summaryMonth = e.target.value;
+      renderSummaryTable();
+    });
+    $('summarySearch').addEventListener('input', function (e) {
+      state.summarySearch = e.target.value;
+      renderSummaryTable();
+    });
+    $('summarySort').addEventListener('change', function (e) {
+      state.summarySort = e.target.value;
+      renderSummaryTable();
+    });
+
+    $('txMonthFilter').addEventListener('change', function (e) {
+      state.txMonth = e.target.value;
+      state.txPage = 1;
+      renderTxTable();
+    });
+    $('txKodeFilter').addEventListener('change', function (e) {
+      state.txKode = e.target.value;
+      state.txPage = 1;
+      renderTxTable();
+    });
+    $('txSearch').addEventListener('input', function (e) {
+      state.txSearch = e.target.value;
+      state.txPage = 1;
+      renderTxTable();
+    });
+
+    window.addEventListener('resize', postIframeHeight);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderThemeIcon();
+    bindEvents();
+    loadData(false);
+  });
+})();
+</script>
