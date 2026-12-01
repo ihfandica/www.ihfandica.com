@@ -3,7 +3,9 @@
 <html b:css='false' b:responsive='true' lang='id' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
 <head>
   <meta charset='UTF-8'/>
+  <meta content='noindex, nofollow' name='robots'/>
   <meta content='width=device-width, initial-scale=1.0, maximum-scale=5.0' name='viewport'/>
+  <link href='https://raw.githubusercontent.com/ihfandica/www.ihfandica.com/main/Subdomain/tirta.ihfandica.com/Pictures/android-chrome-512x512.png' rel='icon' type='image/png'/>
   <title><data:blog.pageTitle/></title>
   
   <b:skin><![CDATA[
@@ -13,13 +15,15 @@
       width: 100%;
       height: 100%;
       background: transparent;
-      overflow-x: hidden;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
     #dashKeuanganFrame {
       width: 100%;
-      height: 100vh;
+      height: 100dvh;
       border: 0;
       display: block;
+      overscroll-behavior: none;
     }
   ]]></b:skin>
 </head>
@@ -45,7 +49,6 @@
       </b:widget-settings>
       <b:includable id='main' var='top'>
   <b:if cond='!data:mobile'>
-    <!-- posts -->
     <div class='blog-posts hfeed'>
 
       <b:include data='top' name='status-message'/>
@@ -68,7 +71,6 @@
           <b:include cond='data:blog.pageType in {&quot;static_page&quot;,&quot;item&quot;}' data='post' name='comment_picker'/>
         </div>
 
-        <!-- Ad -->
         <b:if cond='data:post.includeAd'>
           <div class='inline-ad'>
             <data:adCode/>
@@ -80,10 +82,8 @@
       </b:if>
     </div>
 
-    <!-- navigation -->
     <b:include name='nextprev'/>
 
-    <!-- feed links -->
     <b:include name='feedLinks'/>
 
   <b:else/>
@@ -247,14 +247,14 @@
   </div>
 </b:includable>
       <b:includable id='feedLinks'>
-  <b:if cond='data:blog.pageType != &quot;item&quot;'> <!-- Blog feed links -->
+  <b:if cond='data:blog.pageType != &quot;item&quot;'>
     <b:if cond='data:feedLinks'>
       <div class='blog-feeds'>
         <b:include data='feedLinks' name='feedLinksBody'/>
       </div>
     </b:if>
 
-  <b:else/> <!--Post feed links -->
+  <b:else/>
     <div class='post-feeds'>
       <b:loop values='data:posts' var='post'>
         <b:include cond='data:post.allowComments and data:post.feedLinks' data='post.feedLinks' name='feedLinksBody'/>
@@ -270,8 +270,7 @@
   </b:loop>
   </div>
 </b:includable>
-      <b:includable id='iframe_comments' var='post'>
-  <!-- G+ comments, no longer available. The includable is retained for backwards-compatibility. -->
+      <b:includable id='iframe_comments' var='post'/>
 </b:includable>
       <b:includable id='mobile-index-post' var='post'>
   <div class='mobile-date-outer date-outer'>
@@ -313,7 +312,6 @@
   </div>
 </b:includable>
       <b:includable id='mobile-main' var='top'>
-    <!-- posts -->
     <div class='blog-posts hfeed'>
 
       <b:include data='top' name='status-message'/>
@@ -390,7 +388,7 @@
 
           <div class='post-body entry-content' expr:id='&quot;post-body-&quot; + data:post.id' itemprop='articleBody'>
             <data:post.body/>
-            <div style='clear: both;'/> <!-- clear for photos floats -->
+            <div style='clear: both;'/>
           </div>
 
           <div class='post-footer'>
@@ -491,10 +489,9 @@
     <div class='post-header-line-1'/>
     </div>
 
-    <!-- Then use the post body as the schema.org description, for good G+/FB snippeting. -->
     <div class='post-body entry-content' expr:id='&quot;post-body-&quot; + data:post.id' expr:itemprop='(data:blog.metaDescription ? &quot;&quot; : &quot;description &quot;) + &quot;articleBody&quot;'>
       <data:post.body/>
-      <div style='clear: both;'/> <!-- clear for photos floats -->
+      <div style='clear: both;'/>
     </div>
 
     <b:if cond='data:post.hasJumpLink'>
@@ -538,7 +535,6 @@
       </span>
 
       <span class='post-icons'>
-        <!-- email post links -->
         <b:if cond='data:post.emailPostUrl'>
           <span class='item-action'>
           <a expr:href='data:post.emailPostUrl' expr:title='data:top.emailPostMsg'>
@@ -547,11 +543,9 @@
           </span>
         </b:if>
 
-        <!-- quickedit pencil -->
         <b:include data='post' name='postQuickEdit'/>
       </span>
 
-      <!-- share buttons -->
       <div class='post-share-buttons goog-inline-block'>
         <b:include cond='data:post.sharePostUrl' data='post' name='shareButtons'/>
       </div>
@@ -676,7 +670,6 @@
         if (data && data.feed && data.feed.entry) {
           for (var i = 0, entry; entry = data.feed.entry[i]; i++) {
             var comment = {};
-            // comment ID, parsed out of the original id format
             var id = /blog-(\d+).post-(\d+)/.exec(entry.id.$t);
             comment.id = id ? id[2] : null;
             comment.body = bodyFromEntry(entry);
@@ -762,7 +755,6 @@
 
       var onReply = function(commentId, domId) {
         if (replybox == null) {
-          // lazily cache replybox, and adjust to suit this style:
           replybox = document.getElementById('comment-editor');
           if (replybox != null) {
             replybox.height = '250px';
@@ -788,7 +780,6 @@
         targetComment = hash.substring(1);
       }
 
-      // Configure commenting API:
       var configJso = {
         'maxDepth': config.maxThreadDepth
       };
@@ -813,7 +804,6 @@
         }
       };
 
-      // render now, or queue to render when library loads:
       if (window.goog && window.goog.comments) {
         render();
       } else {
@@ -862,7 +852,7 @@
     </b:widget>
   </b:section>
 
-  <iframe allow='clipboard-write' id='dashKeuanganFrame' loading='lazy' src='https://script.google.com/URL.....' title='Dashboard Laporan Keuangan Tirta Berkah'>
+  <iframe allow='clipboard-write' id='dashKeuanganFrame' loading='lazy' src='https://script.google.com/.../exec' title='Dashboard Laporan Keuangan Tirta Berkah'>
   </iframe>
 
   <script>
@@ -870,9 +860,7 @@
     (function () {
       var currentUrl = window.location.href;
       if (currentUrl.indexOf('m=1') !== -1) {
-        var cleanUrl = currentUrl.replace(/([?&])m=1(&|$)/, function (match, p1, p2) {
-          return p2 === '&' ? p1 : '';
-        }).replace(/\?$/, '');
+        var cleanUrl = currentUrl.replace(/([?&])m=1(&|$)/, function (match, p1, p2) { return p2 === '&' ? p1 : ''; }).replace(/\?$/, '');
         window.history.replaceState({}, document.title, cleanUrl);
       }
     })();
