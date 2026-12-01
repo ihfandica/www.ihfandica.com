@@ -2,10 +2,10 @@ const DASH_CONFIG = {
   SHEET_NAME: 'DB_TRANSAKSI',
   MASTER_KODE_SHEET: 'MASTER_KODE',
   SALDO_AWAL_SHEET: 'SALDO_AWAL',
-  APP_TITLE: 'Dashboard Keuangan Tirta Berkah',
-  CACHE_KEY: 'DASH_KEUANGAN_PAYLOAD_V3',
+  APP_TITLE: 'Laporan Keuangan Tirta Berkah',
+  CACHE_KEY: 'DASH_KEUANGAN_CHUNKED_V1',
   CACHE_TTL_SEC: 300,
-  MAX_CACHE_BYTES: 95000,
+  CHUNK_SIZE: 85000,
   TIMEZONE: 'Asia/Jakarta'
 };
 
@@ -29,9 +29,9 @@ function getDashboardData(forceRefresh) {
 
   if (!forceRefresh) {
     try {
-      const cached = cache.get(DASH_CONFIG.CACHE_KEY);
-      if (cached) {
-        return JSON.parse(cached);
+      const cachedJson = getChunkedCache_(cache, DASH_CONFIG.CACHE_KEY);
+      if (cachedJson) {
+        return JSON.parse(cachedJson);
       }
     } catch (err) {
     }
@@ -145,13 +145,70 @@ function getDashboardData(forceRefresh) {
 
   try {
     const serialized = JSON.stringify(payload);
-    if (serialized.length < DASH_CONFIG.MAX_CACHE_BYTES) {
-      cache.put(DASH_CONFIG.CACHE_KEY, serialized, DASH_CONFIG.CACHE_TTL_SEC);
-    }
+    saveChunkedCache_(cache, DASH_CONFIG.CACHE_KEY, serialized, DASH_CONFIG.CACHE_TTL_SEC, DASH_CONFIG.CHUNK_SIZE);
   } catch (err) {
   }
 
   return payload;
+}
+
+function saveChunkedCache_(cache, baseKey, jsonStr, ttlSec, chunkSize) {
+  if (!jsonStr) return;
+
+  const totalLength = jsonStr.length;
+  const chunkCount = Math.ceil(totalLength / chunkSize);
+  const cacheEntries = {};
+
+  cacheEntries[baseKey + '_META'] = JSON.stringify({
+    chunks: chunkCount,
+    length: totalLength,
+    timestamp: new Date().getTime()
+  });
+
+  for (var i = 0; i < chunkCount; i++) {
+    var start = i * chunkSize;
+    var end = Math.min(start + chunkSize, totalLength);
+    cacheEntries[baseKey + '_' + i] = jsonStr.substring(start, end);
+  }
+
+  cache.putAll(cacheEntries, ttlSec);
+}
+
+function getChunkedCache_(cache, baseKey) {
+  const metaRaw = cache.get(baseKey + '_META');
+  if (!metaRaw) return null;
+
+  var meta;
+  try {
+    meta = JSON.parse(metaRaw);
+  } catch (e) {
+    return null;
+  }
+
+  if (!meta || !meta.chunks) return null;
+
+  const chunkKeys = [];
+  for (var i = 0; i < meta.chunks; i++) {
+    chunkKeys.push(baseKey + '_' + i);
+  }
+
+  const retrievedChunks = cache.getAll(chunkKeys);
+  var assembledJson = '';
+
+  for (var j = 0; j < meta.chunks; j++) {
+    var key = baseKey + '_' + j;
+    var part = retrievedChunks[key];
+    if (!part) {
+      return null;
+    }
+    assembledJson += part;
+  }
+
+  if (meta.length && assembledJson.length !== meta.length) {
+    return null;
+  }
+
+  return assembledJson;
 }
 
 function findSheetFlexible_(ss, targetName) {
