@@ -10,6 +10,8 @@
 
   var state = {
     meta: null,
+    saldoAwal: null,
+    masterKode: [],
     records: [],
     years: [],
     selectedYear: null,
@@ -19,6 +21,7 @@
     compareMonthA: '',
     compareMonthB: '',
     rtMode: 'periode',
+    rtSort: 'rt_asc',
     summaryTab: 'kode',
     summaryMonth: 'all',
     summarySearch: '',
@@ -99,6 +102,205 @@
     }
   }
 
+  var customSelectRegistry = {};
+
+  function closeAllCustomSelects(exceptId) {
+    Object.keys(customSelectRegistry).forEach(function (id) {
+      if (id !== exceptId) {
+        var entry = customSelectRegistry[id];
+        entry.wrapper.classList.remove('is-open', 'open-up', 'align-right');
+        entry.trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function syncCustomSelect(selectEl) {
+    if (typeof selectEl === 'string') selectEl = $(selectEl);
+    if (!selectEl || !customSelectRegistry[selectEl.id]) return;
+
+    var entry = customSelectRegistry[selectEl.id];
+    var opts = Array.prototype.slice.call(selectEl.options);
+    var selectedOpt = selectEl.options[selectEl.selectedIndex] || opts[0];
+
+    entry.label.textContent = selectedOpt ? selectedOpt.textContent : '—';
+    entry.trigger.disabled = !!selectEl.disabled;
+
+    entry.menu.innerHTML = opts.map(function (opt) {
+      var isSel = opt.value === selectEl.value;
+      return '<button type="button" class="cselect-option' + (isSel ? ' is-selected' : '') + '" role="option" aria-selected="' + (isSel ? 'true' : 'false') + '" data-value="' + escapeHtml(opt.value) + '">' +
+        '<span>' + escapeHtml(opt.textContent) + '</span>' +
+        '<svg class="cselect-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+      '</button>';
+    }).join('');
+  }
+
+  function enhanceSelect(selectEl) {
+    if (!selectEl || !selectEl.id || customSelectRegistry[selectEl.id]) return;
+
+    selectEl.classList.add('cselect-native-hidden');
+    selectEl.setAttribute('tabindex', '-1');
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'cselect' + (selectEl.classList.contains('num') ? ' is-num' : '');
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'cselect-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (selectEl.getAttribute('aria-label')) {
+      trigger.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+    }
+
+    var label = document.createElement('span');
+    label.className = 'cselect-label';
+
+    var chevron = document.createElement('span');
+    chevron.className = 'cselect-chevron';
+    chevron.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+    trigger.appendChild(label);
+    trigger.appendChild(chevron);
+
+    var menu = document.createElement('div');
+    menu.className = 'cselect-menu';
+    menu.setAttribute('role', 'listbox');
+
+    selectEl.parentNode.insertBefore(wrapper, selectEl.nextSibling);
+    wrapper.appendChild(trigger);
+    wrapper.appendChild(menu);
+
+    customSelectRegistry[selectEl.id] = {
+      select: selectEl,
+      wrapper: wrapper,
+      trigger: trigger,
+      label: label,
+      menu: menu
+    };
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (trigger.disabled) return;
+      var willOpen = !wrapper.classList.contains('is-open');
+      closeAllCustomSelects(selectEl.id);
+
+      if (willOpen) {
+        wrapper.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+
+        var rect = trigger.getBoundingClientRect();
+        var spaceBelow = window.innerHeight - rect.bottom;
+        if (spaceBelow < 220 && rect.top > spaceBelow) {
+          wrapper.classList.add('open-up');
+        }
+        var menuRect = menu.getBoundingClientRect();
+        if (menuRect.right > window.innerWidth - 10) {
+          wrapper.classList.add('align-right');
+        }
+      } else {
+        wrapper.classList.remove('is-open', 'open-up', 'align-right');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    menu.addEventListener('click', function (e) {
+      var optBtn = e.target.closest('.cselect-option');
+      if (!optBtn) return;
+      e.stopPropagation();
+      var newVal = optBtn.getAttribute('data-value');
+      if (selectEl.value !== newVal) {
+        selectEl.value = newVal;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      syncCustomSelect(selectEl);
+      closeAllCustomSelects();
+      trigger.focus();
+    });
+
+    syncCustomSelect(selectEl);
+  }
+
+  function initCustomSelects() {
+    document.querySelectorAll('select.input-select').forEach(enhanceSelect);
+
+    document.addEventListener('click', function () {
+      closeAllCustomSelects();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeAllCustomSelects();
+      }
+    });
+  }
+
+  function initMobileBounce() {
+    var shell = $('appShell');
+    if (!shell) return;
+
+    var startY = 0;
+    var startX = 0;
+    var activeBounce = false;
+    var currentOffset = 0;
+    var ignoreTouch = false;
+
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      ignoreTouch = !!e.target.closest('.cselect-menu');
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      activeBounce = false;
+      currentOffset = 0;
+      shell.classList.remove('is-bouncing-back');
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+      if (ignoreTouch || e.touches.length !== 1) return;
+
+      var dy = e.touches[0].clientY - startY;
+      var dx = e.touches[0].clientX - startX;
+
+      if (!activeBounce && Math.abs(dx) > Math.abs(dy)) {
+        return;
+      }
+
+      var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+      var atTopPullingDown = scrollTop <= 0 && dy > 0;
+      var atBottomPullingUp = scrollTop >= maxScroll - 2 && dy < 0;
+
+      if (atTopPullingDown || atBottomPullingUp) {
+        activeBounce = true;
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+        var damped = Math.min(64, Math.pow(Math.abs(dy), 0.72));
+        currentOffset = dy > 0 ? damped : -damped;
+        shell.style.transform = 'translate3d(0,' + currentOffset.toFixed(1) + 'px,0)';
+      } else if (activeBounce) {
+        currentOffset = 0;
+        shell.style.transform = '';
+        activeBounce = false;
+      }
+    }, { passive: false });
+
+    function releaseBounce() {
+      if (!activeBounce) return;
+      activeBounce = false;
+      shell.classList.add('is-bouncing-back');
+      shell.style.transform = 'translate3d(0,0,0)';
+
+      setTimeout(function () {
+        shell.classList.remove('is-bouncing-back');
+        shell.style.transform = '';
+      }, 400);
+    }
+
+    document.addEventListener('touchend', releaseBounce, { passive: true });
+    document.addEventListener('touchcancel', releaseBounce, { passive: true });
+  }
+
   function renderThemeIcon() {
     var isDark = state.theme === 'dark';
     $('themeIcon').innerHTML = isDark
@@ -150,6 +352,8 @@
     }
 
     state.meta = payload.meta;
+    state.saldoAwal = payload.saldoAwal || null;
+    state.masterKode = Array.isArray(payload.masterKode) ? payload.masterKode : [];
     state.records = payload.records;
     state.years = payload.meta.years || [];
 
@@ -174,6 +378,7 @@
       state.selectedYear = state.years[0];
     }
     yearSel.value = String(state.selectedYear);
+    syncCustomSelect(yearSel);
 
     populateCompareControls();
     populateTxKodeFilter();
@@ -201,6 +406,7 @@
       cmpYearSel.innerHTML = '<option value="' + state.selectedYear + '">Tahun ' + state.selectedYear + ' (Tunggal)</option>';
       state.compareYearB = state.selectedYear;
     }
+    syncCustomSelect(cmpYearSel);
 
     var ymSet = {};
     state.records.forEach(function (r) {
@@ -226,6 +432,8 @@
     }
     $('compareMonthA').value = state.compareMonthA;
     $('compareMonthB').value = state.compareMonthB;
+    syncCustomSelect('compareMonthA');
+    syncCustomSelect('compareMonthB');
   }
 
   function populateTxKodeFilter() {
@@ -239,10 +447,36 @@
         return '<option value="' + escapeHtml(k) + '">' + escapeHtml(k) + '</option>';
       }).join('');
     state.txKode = 'all';
+    syncCustomSelect('txKodeFilter');
   }
 
   function getYearRecords(year) {
     return state.records.filter(function (r) { return r.y === year; });
+  }
+
+  function computeBalanceForYear(year) {
+    var anchor = state.saldoAwal;
+    var anchorDate = anchor ? anchor.t : '';
+    var opening = anchor ? anchor.v : 0;
+    var yearNet = 0;
+
+    for (var i = 0; i < state.records.length; i++) {
+      var r = state.records[i];
+      if (anchorDate && r.t < anchorDate) continue;
+
+      if (r.y < year) {
+        opening += (r.i - r.o);
+      } else if (r.y === year) {
+        yearNet += (r.i - r.o);
+      }
+    }
+
+    return {
+      hasAnchor: !!anchor,
+      anchorDate: anchorDate,
+      opening: opening,
+      closing: opening + yearNet
+    };
   }
 
   function computeYearStats(year) {
@@ -288,7 +522,7 @@
     return { masuk: masuk, keluar: keluar, net: net };
   }
 
-  function buildRTMatrix(year, mode) {
+  function buildRTMatrix(year, mode, sortMode) {
     var rtMap = {};
     var monthTotals = new Array(12).fill(0);
     var matchedCount = 0;
@@ -344,6 +578,25 @@
       return { rt: rt, months: vals, total: total };
     });
 
+    var totalMax = 0;
+    var totalMin = Infinity;
+    rows.forEach(function (r) {
+      if (r.total > 0) {
+        if (r.total > totalMax) totalMax = r.total;
+        if (r.total < totalMin) totalMin = r.total;
+      }
+    });
+    if (totalMin === Infinity) totalMin = 0;
+
+    var activeSort = sortMode || state.rtSort;
+    rows.sort(function (a, b) {
+      var na = parseInt(a.rt.replace(/\D/g, ''), 10) || 0;
+      var nb = parseInt(b.rt.replace(/\D/g, ''), 10) || 0;
+      if (activeSort === 'total_desc') return b.total - a.total || na - nb;
+      if (activeSort === 'total_asc') return a.total - b.total || na - nb;
+      return na - nb || a.rt.localeCompare(b.rt);
+    });
+
     var grandTotal = monthTotals.reduce(function (acc, v) { return acc + v; }, 0);
 
     return {
@@ -351,6 +604,8 @@
       monthTotals: monthTotals,
       monthMax: monthMax,
       monthMin: monthMin,
+      totalMax: totalMax,
+      totalMin: totalMin,
       grandTotal: grandTotal,
       matchedCount: matchedCount
     };
@@ -406,14 +661,22 @@
     renderRTTable();
     renderSummaryTable();
     renderTxTable();
+    renderMasterKodeTable();
     setTimeout(postIframeHeight, 120);
   }
 
   function renderKPIs() {
     var curr = computeYearStats(state.selectedYear);
+    var bal = computeBalanceForYear(state.selectedYear);
     var prevYear = state.selectedYear - 1;
     var hasPrev = state.years.indexOf(prevYear) !== -1;
     var prev = hasPrev ? computeYearStats(prevYear) : null;
+
+    $('kpiSaldoAkhir').textContent = formatRp(bal.closing);
+    $('kpiSaldoAkhir').className = 'kpi-value num ' + (bal.closing >= 0 ? '' : 'text-out');
+    $('kpiSaldoAwalMeta').innerHTML = bal.hasAnchor
+      ? 'Saldo awal ' + state.selectedYear + ': <span class="num">' + formatRp(bal.opening) + '</span>'
+      : 'Sheet SALDO_AWAL belum diisi';
 
     $('kpiMasuk').textContent = formatRp(curr.masuk);
     $('kpiKeluar').textContent = formatRp(curr.keluar);
@@ -625,8 +888,26 @@
     state.chartInstance = new window.Chart(ctx, built.config);
   }
 
+  function updateRTSortIndicators() {
+    var thRT = $('thSortRT');
+    var thTot = $('thSortTotal');
+    var indRT = $('indSortRT');
+    var indTot = $('indSortTotal');
+
+    thRT.classList.toggle('is-sorted', state.rtSort === 'rt_asc');
+    thTot.classList.toggle('is-sorted', state.rtSort === 'total_desc' || state.rtSort === 'total_asc');
+
+    indRT.textContent = state.rtSort === 'rt_asc' ? '↑' : '↕';
+    indTot.textContent = state.rtSort === 'total_desc' ? '↓' : (state.rtSort === 'total_asc' ? '↑' : '↕');
+
+    $('rtSortSelect').value = state.rtSort;
+    syncCustomSelect('rtSortSelect');
+  }
+
   function renderRTTable() {
-    var matrix = buildRTMatrix(state.selectedYear, state.rtMode);
+    var matrix = buildRTMatrix(state.selectedYear, state.rtMode, state.rtSort);
+    updateRTSortIndicators();
+
     $('rtTableSub').textContent = state.rtMode === 'periode'
       ? 'Rekap bulanan iuran setiap RT berdasarkan kolom PERIODE IURAN tahun ' + state.selectedYear
       : 'Seluruh pemasukan berlabel RT berdasarkan TANGGAL transaksi tahun ' + state.selectedYear;
@@ -660,10 +941,17 @@
         return '<td class="' + cls + '" title="' + escapeHtml(title) + '">' + formatNum(val) + '</td>';
       }).join('');
 
+      var totCls = 'text-right num col-total';
+      if (row.total > 0 && row.total === matrix.totalMax && matrix.totalMax > matrix.totalMin) {
+        totCls += ' text-in';
+      } else if (row.total > 0 && row.total === matrix.totalMin && matrix.totalMin < matrix.totalMax) {
+        totCls += ' text-out';
+      }
+
       return '<tr>' +
         '<td class="col-sticky-left num">' + escapeHtml(row.rt) + '</td>' +
         cells +
-        '<td class="text-right num col-total">' + formatNum(row.total) + '</td>' +
+        '<td class="' + totCls + '">' + formatNum(row.total) + '</td>' +
         '</tr>';
     }).join('');
 
@@ -798,6 +1086,32 @@
     if (nextBtn) nextBtn.onclick = function () { state.txPage++; renderTxTable(); };
   }
 
+  function renderMasterKodeTable() {
+    var tbody = $('masterKodeBody');
+    var list = state.masterKode || [];
+
+    $('masterKodeSub').innerHTML = 'Memuat <span class="num">' + formatNum(list.length) + '</span> kode klasifikasi aktif';
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty-row">Belum ada data pada sheet MASTER_KODE.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(function (item) {
+      var isIn = item.a === 'MASUK';
+      var isOut = item.a === 'KELUAR';
+      var pillClass = isIn ? 'pill-in' : (isOut ? 'pill-out' : 'pill-mix');
+      var arusLabel = item.a || 'UMUM';
+
+      return '<tr>' +
+        '<td><span class="code-pill num ' + pillClass + '">' + escapeHtml(item.k) + '</span></td>' +
+        '<td><strong>' + escapeHtml(item.n) + '</strong></td>' +
+        '<td><span class="delta-pill ' + (isIn ? 'delta-up' : (isOut ? 'delta-down' : 'delta-neutral')) + '">' + escapeHtml(arusLabel) + '</span></td>' +
+        '<td class="col-desc text-muted">' + escapeHtml(item.d) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
   function renderLightChartDataUrl() {
     var offCanvas = document.createElement('canvas');
     offCanvas.width = 1100;
@@ -844,6 +1158,7 @@
         var pageH = doc.internal.pageSize.getHeight();
         var year = state.selectedYear;
         var stats = computeYearStats(year);
+        var bal = computeBalanceForYear(year);
         var nowStr = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 
         doc.setFillColor(15, 23, 42);
@@ -860,22 +1175,22 @@
 
         doc.autoTable({
           startY: 30,
-          head: [['TOTAL PEMASUKAN', 'TOTAL PENGELUARAN', 'ARUS KAS BERSIH', 'RATA-RATA MASUK / BLN', 'STATUS']],
+          head: [['SALDO AWAL ' + year, 'TOTAL PEMASUKAN', 'TOTAL PENGELUARAN', 'ARUS KAS BERSIH', 'SALDO AKHIR KAS']],
           body: [[
+            formatRp(bal.opening),
             formatRp(stats.masuk),
             formatRp(stats.keluar),
             formatRp(stats.net),
-            formatRp(stats.avgMasuk),
-            stats.net >= 0 ? 'SURPLUS' : 'DEFISIT'
+            formatRp(bal.closing)
           ]],
           theme: 'grid',
-          styles: { font: 'courier', fontSize: 9.5, halign: 'right', cellPadding: 3.5 },
+          styles: { font: 'courier', fontSize: 9.2, halign: 'right', cellPadding: 3.5 },
           headStyles: { font: 'helvetica', fontStyle: 'bold', fontSize: 8, halign: 'center', fillColor: [241, 245, 249], textColor: [51, 65, 85] },
           columnStyles: {
-            0: { textColor: [5, 150, 105], fontStyle: 'bold' },
-            1: { textColor: [220, 38, 38], fontStyle: 'bold' },
-            2: { textColor: stats.net >= 0 ? [5, 150, 105] : [220, 38, 38], fontStyle: 'bold' },
-            4: { font: 'helvetica', halign: 'center', fontStyle: 'bold', textColor: stats.net >= 0 ? [5, 150, 105] : [220, 38, 38] }
+            1: { textColor: [5, 150, 105], fontStyle: 'bold' },
+            2: { textColor: [220, 38, 38], fontStyle: 'bold' },
+            3: { textColor: stats.net >= 0 ? [5, 150, 105] : [220, 38, 38], fontStyle: 'bold' },
+            4: { textColor: [37, 99, 235], fontStyle: 'bold', fillColor: [239, 246, 255] }
           },
           margin: { left: 14, right: 14 }
         });
@@ -892,7 +1207,7 @@
         doc.addImage(chartImg.dataUrl, 'PNG', 14, chartY + 3, imgW, imgH);
 
         doc.addPage('a4', 'landscape');
-        var matrix = buildRTMatrix(year, state.rtMode);
+        var matrix = buildRTMatrix(year, state.rtMode, state.rtSort);
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
@@ -901,7 +1216,8 @@
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.5);
         doc.setTextColor(100, 116, 139);
-        doc.text('Basis: ' + (state.rtMode === 'periode' ? 'Periode Iuran' : 'Semua Pemasukan RT') + '  |  Hijau = Tertinggi bulan tsb  |  Merah = Terendah (> 0) bulan tsb', 14, 20.5);
+        var sortNote = state.rtSort === 'total_desc' ? 'Total Tertinggi' : (state.rtSort === 'total_asc' ? 'Total Terendah' : 'Kode RT');
+        doc.text('Basis: ' + (state.rtMode === 'periode' ? 'Periode Iuran' : 'Semua Pemasukan RT') + '  |  Urutan: ' + sortNote + '  |  Hijau = Tertinggi, Merah = Terendah (> 0)', 14, 20.5);
 
         if (matrix.rows.length) {
           var rtHead = [['RT'].concat(MONTHS_SHORT).concat(['TOTAL RT'])];
@@ -1018,7 +1334,7 @@
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.5);
           doc.setTextColor(148, 163, 184);
-          doc.text('Dokumen dihasilkan otomatis dari Dashboard Laporan Keuangan', 14, pageH - 6);
+          doc.text('Dokumen dihasilkan otomatis dari Dashboard Laporan Keuangan Tirta Berkah', 14, pageH - 6);
           doc.text('Halaman ' + p + ' dari ' + pageCount, pageW - 14, pageH - 6, { align: 'right' });
         }
 
@@ -1091,6 +1407,21 @@
       });
     });
 
+    $('rtSortSelect').addEventListener('change', function (e) {
+      state.rtSort = e.target.value;
+      renderRTTable();
+    });
+
+    $('thSortRT').addEventListener('click', function () {
+      state.rtSort = 'rt_asc';
+      renderRTTable();
+    });
+
+    $('thSortTotal').addEventListener('click', function () {
+      state.rtSort = state.rtSort === 'total_desc' ? 'total_asc' : 'total_desc';
+      renderRTTable();
+    });
+
     document.querySelectorAll('.sum-tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         document.querySelectorAll('.sum-tab-btn').forEach(function (b) {
@@ -1138,6 +1469,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     renderThemeIcon();
+    initCustomSelects();
+    initMobileBounce();
     bindEvents();
     loadData(false);
   });
