@@ -35,16 +35,26 @@
   <?!= include('dash_css'); ?>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="appShell">
     <header class="topbar" id="appHeader">
       <div class="topbar-brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3v18h18"></path>
-            <path d="M18 17V9"></path>
-            <path d="M13 17V5"></path>
-            <path d="M8 17v-3"></path>
-          </svg>
+        <div class="brand-logo-wrap">
+          <img
+            src="https://raw.githubusercontent.com/ihfandica/www.ihfandica.com/main/Subdomain/tirta.ihfandica.com/Pictures/android-chrome-512x512.png"
+            alt="Logo Tirta Berkah"
+            class="brand-logo"
+            width="42"
+            height="42"
+            loading="eager"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <div class="brand-badge brand-fallback" aria-hidden="true" style="display:none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <path d="M18 17V9"></path>
+              <path d="M13 17V5"></path>
+              <path d="M8 17v-3"></path>
+            </svg>
+          </div>
         </div>
         <div>
           <h1 class="brand-title" id="appTitle"><?= appTitle ?></h1>
@@ -100,6 +110,15 @@
     <main id="dashboardContent" class="dashboard-main is-hidden">
 
       <section class="kpi-grid" aria-label="Ringkasan Utama">
+        <article class="kpi-card kpi-balance">
+          <div class="kpi-head">
+            <span class="kpi-label">Saldo Akhir Kas</span>
+            <span class="kpi-dot dot-balance"></span>
+          </div>
+          <div class="kpi-value num" id="kpiSaldoAkhir">Rp 0</div>
+          <div class="kpi-meta" id="kpiSaldoAwalMeta">—</div>
+        </article>
+
         <article class="kpi-card kpi-in">
           <div class="kpi-head">
             <span class="kpi-label">Total Pemasukan</span>
@@ -189,9 +208,19 @@
             <h2 class="panel-title">Matriks Pemasukan per RT (<span class="num" id="rtYearBadge"></span>)</h2>
             <p class="panel-sub" id="rtTableSub">Rekap bulanan iuran setiap RT berdasarkan Periode Iuran</p>
           </div>
-          <div class="segmented" role="tablist" aria-label="Basis Data RT">
-            <button type="button" class="seg-btn rt-mode-btn is-active" data-rt-mode="periode" role="tab" aria-selected="true">Periode Iuran</button>
-            <button type="button" class="seg-btn rt-mode-btn" data-rt-mode="all" role="tab" aria-selected="false">Semua Pemasukan RT</button>
+          <div class="rt-controls">
+            <div class="segmented" role="tablist" aria-label="Basis Data RT">
+              <button type="button" class="seg-btn rt-mode-btn is-active" data-rt-mode="periode" role="tab" aria-selected="true">Periode Iuran</button>
+              <button type="button" class="seg-btn rt-mode-btn" data-rt-mode="all" role="tab" aria-selected="false">Semua Pemasukan RT</button>
+            </div>
+            <div class="rt-sort-wrap">
+              <label for="rtSortSelect" class="sr-only">Urutkan Tabel RT</label>
+              <select id="rtSortSelect" class="input-select" aria-label="Urutkan Tabel RT">
+                <option value="rt_asc">Urut: Kode RT</option>
+                <option value="total_desc">Total RT: Tertinggi</option>
+                <option value="total_asc">Total RT: Terendah</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -205,7 +234,7 @@
           <table class="data-table rt-table" id="rtMatrixTable">
             <thead>
               <tr>
-                <th class="col-sticky-left">RT</th>
+                <th class="col-sticky-left th-sortable" id="thSortRT" title="Klik untuk urutkan berdasarkan Kode RT">RT <span class="sort-ind" id="indSortRT">↑</span></th>
                 <th class="text-right">Jan</th>
                 <th class="text-right">Feb</th>
                 <th class="text-right">Mar</th>
@@ -218,7 +247,7 @@
                 <th class="text-right">Okt</th>
                 <th class="text-right">Nov</th>
                 <th class="text-right">Des</th>
-                <th class="text-right col-total">Total RT</th>
+                <th class="text-right col-total th-sortable" id="thSortTotal" title="Klik untuk urutkan berdasarkan Total RT">Total RT <span class="sort-ind" id="indSortTotal">↕</span></th>
               </tr>
             </thead>
             <tbody id="rtTableBody"></tbody>
@@ -230,7 +259,7 @@
       <section class="panel" aria-label="Ringkasan per Kode dan Keterangan">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Ringkasan Agregasi (SUMIF)</h2>
+            <h2 class="panel-title">Ringkasan Agregasi</h2>
             <p class="panel-sub">Pengelompokan otomatis berdasarkan KODE dan KETERANGAN secara bulanan maupun tahunan</p>
           </div>
           <div class="segmented" role="tablist" aria-label="Jenis Pengelompokan">
@@ -347,6 +376,29 @@
         </div>
 
         <div class="pagination-bar" id="txPagination"></div>
+      </section>
+
+      <section class="panel" id="masterKodePanel" aria-label="Referensi Master Kode">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Referensi Master Kode</h2>
+            <p class="panel-sub" id="masterKodeSub">Daftar kode klasifikasi transaksi</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table master-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Kategori</th>
+                <th>Arus Kas</th>
+                <th>Keterangan Default</th>
+              </tr>
+            </thead>
+            <tbody id="masterKodeBody"></tbody>
+          </table>
+        </div>
       </section>
 
     </main>

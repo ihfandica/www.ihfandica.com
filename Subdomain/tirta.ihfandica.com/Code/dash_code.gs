@@ -1,9 +1,11 @@
 const DASH_CONFIG = {
   SHEET_NAME: 'DB_TRANSAKSI',
-  APP_TITLE: 'Dashboard Laporan Keuangan',
-  CACHE_KEY: 'DASH_KEUANGAN_PAYLOAD_V1',
+  MASTER_KODE_SHEET: 'MASTER_KODE',
+  SALDO_AWAL_SHEET: 'SALDO_AWAL',
+  APP_TITLE: 'Laporan Keuangan Tirta Berkah',
+  CACHE_KEY: 'DASH_KEUANGAN_CHUNKED_V1',
   CACHE_TTL_SEC: 300,
-  MAX_CACHE_BYTES: 95000,
+  CHUNK_SIZE: 85000,
   TIMEZONE: 'Asia/Jakarta'
 };
 
@@ -27,29 +29,35 @@ function getDashboardData(forceRefresh) {
 
   if (!forceRefresh) {
     try {
-      const cached = cache.get(DASH_CONFIG.CACHE_KEY);
-      if (cached) {
-        return JSON.parse(cached);
+      const cachedJson = getChunkedCache_(cache, DASH_CONFIG.CACHE_KEY);
+      if (cachedJson) {
+        return JSON.parse(cachedJson);
       }
     } catch (err) {
     }
   }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(DASH_CONFIG.SHEET_NAME);
+  const sheet = findSheetFlexible_(ss, DASH_CONFIG.SHEET_NAME);
   if (!sheet) {
     throw new Error('Sheet "' + DASH_CONFIG.SHEET_NAME + '" tidak ditemukan pada Spreadsheet.');
   }
+
+  const tz = DASH_CONFIG.TIMEZONE;
+  const masterKode = readMasterKode_(ss);
+  const saldoAwal = readSaldoAwal_(ss, tz);
 
   const rawValues = sheet.getDataRange().getValues();
   if (!rawValues || rawValues.length < 2) {
     return {
       meta: {
         title: DASH_CONFIG.APP_TITLE,
-        generatedAt: Utilities.formatDate(new Date(), DASH_CONFIG.TIMEZONE, 'dd MMM yyyy, HH:mm') + ' WIB',
+        generatedAt: Utilities.formatDate(new Date(), tz, 'dd MMM yyyy, HH:mm') + ' WIB',
         totalRecords: 0,
         years: []
       },
+      saldoAwal: saldoAwal,
+      masterKode: masterKode,
       records: []
     };
   }
@@ -70,11 +78,10 @@ function getDashboardData(forceRefresh) {
   const required = ['tanggal', 'kode', 'keterangan', 'masuk', 'keluar'];
   for (var r = 0; r < required.length; r++) {
     if (colIdx[required[r]] === -1) {
-      throw new Error('Kolom wajib "' + required[r].toUpperCase() + '" tidak ditemukan pada header.');
+      throw new Error('Kolom wajib "' + required[r].toUpperCase() + '" tidak ditemukan pada header DB_TRANSAKSI.');
     }
   }
 
-  const tz = DASH_CONFIG.TIMEZONE;
   const records = [];
   const yearSet = {};
 
@@ -84,19 +91,13 @@ function getDashboardData(forceRefresh) {
     var masuk = parseNumber_(row[colIdx.masuk]);
     var keluar = parseNumber_(row[colIdx.keluar]);
 
-    if (!ymd && masuk === 0 && keluar === 0) {
-      continue;
-    }
-    if (!ymd) {
-      continue;
-    }
+    if (!ymd && masuk === 0 && keluar === 0) continue;
+    if (!ymd) continue;
 
     var parts = ymd.split('-');
     var tahun = parseInt(parts[0], 10);
     var bulan = parseInt(parts[1], 10);
-    if (isNaN(tahun) || isNaN(bulan)) {
-      continue;
-    }
+    if (isNaN(tahun) || isNaN(bulan)) continue;
 
     var kode = String(row[colIdx.kode] || '').trim().toUpperCase() || 'LAINNYA';
     var keterangan = String(row[colIdx.keterangan] || '').trim() || '-';
@@ -104,12 +105,9 @@ function getDashboardData(forceRefresh) {
     var rt = extractRT_(keterangan);
 
     yearSet[tahun] = true;
-
     if (periode) {
       var pYear = parseInt(periode.split('-')[0], 10);
-      if (!isNaN(pYear)) {
-        yearSet[pYear] = true;
-      }
+      if (!isNaN(pYear)) yearSet[pYear] = true;
     }
 
     records.push({
@@ -140,18 +138,151 @@ function getDashboardData(forceRefresh) {
       totalRecords: records.length,
       years: years
     },
+    saldoAwal: saldoAwal,
+    masterKode: masterKode,
     records: records
   };
 
   try {
     const serialized = JSON.stringify(payload);
-    if (serialized.length < DASH_CONFIG.MAX_CACHE_BYTES) {
-      cache.put(DASH_CONFIG.CACHE_KEY, serialized, DASH_CONFIG.CACHE_TTL_SEC);
-    }
+    saveChunkedCache_(cache, DASH_CONFIG.CACHE_KEY, serialized, DASH_CONFIG.CACHE_TTL_SEC, DASH_CONFIG.CHUNK_SIZE);
   } catch (err) {
   }
 
   return payload;
+}
+
+function saveChunkedCache_(cache, baseKey, jsonStr, ttlSec, chunkSize) {
+  if (!jsonStr) return;
+
+  const totalLength = jsonStr.length;
+  const chunkCount = Math.ceil(totalLength / chunkSize);
+  const cacheEntries = {};
+
+  cacheEntries[baseKey + '_META'] = JSON.stringify({
+    chunks: chunkCount,
+    length: totalLength,
+    timestamp: new Date().getTime()
+  });
+
+  for (var i = 0; i < chunkCount; i++) {
+    var start = i * chunkSize;
+    var end = Math.min(start + chunkSize, totalLength);
+    cacheEntries[baseKey + '_' + i] = jsonStr.substring(start, end);
+  }
+
+  cache.putAll(cacheEntries, ttlSec);
+}
+
+function getChunkedCache_(cache, baseKey) {
+  const metaRaw = cache.get(baseKey + '_META');
+  if (!metaRaw) return null;
+
+  var meta;
+  try {
+    meta = JSON.parse(metaRaw);
+  } catch (e) {
+    return null;
+  }
+
+  if (!meta || !meta.chunks) return null;
+
+  const chunkKeys = [];
+  for (var i = 0; i < meta.chunks; i++) {
+    chunkKeys.push(baseKey + '_' + i);
+  }
+
+  const retrievedChunks = cache.getAll(chunkKeys);
+  var assembledJson = '';
+
+  for (var j = 0; j < meta.chunks; j++) {
+    var key = baseKey + '_' + j;
+    var part = retrievedChunks[key];
+    if (!part) {
+      return null;
+    }
+    assembledJson += part;
+  }
+
+  if (meta.length && assembledJson.length !== meta.length) {
+    return null;
+  }
+
+  return assembledJson;
+}
+
+function findSheetFlexible_(ss, targetName) {
+  var cleanTarget = String(targetName || '').trim().toUpperCase();
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].getName().trim().toUpperCase() === cleanTarget) {
+      return sheets[i];
+    }
+  }
+  return null;
+}
+
+function readMasterKode_(ss) {
+  var sheet = findSheetFlexible_(ss, DASH_CONFIG.MASTER_KODE_SHEET);
+  if (!sheet) return [];
+
+  var vals = sheet.getDataRange().getValues();
+  if (!vals || vals.length < 2) return [];
+
+  var headers = vals[0].map(function (h) {
+    return String(h || '').trim().toUpperCase();
+  });
+
+  var idxKode = headers.indexOf('KODE');
+  var idxNama = headers.indexOf('NAMA_KATEGORI');
+  var idxArus = headers.indexOf('ARUS_KAS');
+  var idxKet = headers.indexOf('KETERANGAN_DEFAULT');
+
+  if (idxKode === -1) return [];
+
+  var list = [];
+  for (var i = 1; i < vals.length; i++) {
+    var row = vals[i];
+    var kode = String(row[idxKode] || '').trim().toUpperCase();
+    if (!kode) continue;
+
+    list.push({
+      k: kode,
+      n: idxNama !== -1 ? String(row[idxNama] || '').trim() : '-',
+      a: idxArus !== -1 ? String(row[idxArus] || '').trim().toUpperCase() : '',
+      d: idxKet !== -1 ? String(row[idxKet] || '').trim() : '-'
+    });
+  }
+  return list;
+}
+
+function readSaldoAwal_(ss, tz) {
+  var sheet = findSheetFlexible_(ss, DASH_CONFIG.SALDO_AWAL_SHEET);
+  if (!sheet) return null;
+
+  var vals = sheet.getDataRange().getValues();
+  if (!vals || vals.length < 2) return null;
+
+  var headers = vals[0].map(function (h) {
+    return String(h || '').trim().toUpperCase();
+  });
+
+  var idxTgl = headers.indexOf('TANGGAL');
+  var idxSaldo = headers.indexOf('SALDO');
+  if (idxTgl === -1 || idxSaldo === -1) return null;
+
+  for (var i = 1; i < vals.length; i++) {
+    var ymd = parseDateToYMD_(vals[i][idxTgl], tz);
+    var nominal = parseNumber_(vals[i][idxSaldo]);
+    if (ymd) {
+      return {
+        t: ymd,
+        y: parseInt(ymd.split('-')[0], 10),
+        v: nominal
+      };
+    }
+  }
+  return null;
 }
 
 function parseDateToYMD_(val, tz) {
