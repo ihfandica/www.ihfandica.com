@@ -8,6 +8,11 @@
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
 
+  var PIE_SLICE_COLORS = [
+    '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed',
+    '#0891b2', '#db2777', '#4f46e5', '#16a34a', '#ea580c', '#64748b'
+  ];
+
   var state = {
     meta: null,
     saldoAwal: null,
@@ -32,6 +37,7 @@
     txPage: 1,
     txPageSize: 15,
     chartInstance: null,
+    aggPieChartInstance: null,
     theme: document.documentElement.getAttribute('data-theme') || 'light'
   };
 
@@ -246,7 +252,8 @@
 
     document.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 1) return;
-      ignoreTouch = !!e.target.closest('.cselect-menu');
+      var modalOpen = !!document.querySelector('.kw-modal-backdrop.is-open');
+      ignoreTouch = modalOpen || !!e.target.closest('.cselect-menu, .kw-dd-menu, .kw-dp-popover, .kw-modal-backdrop');
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       activeBounce = false;
@@ -315,6 +322,7 @@
     renderThemeIcon();
     if (state.records.length) {
       renderChart();
+      renderSummaryTable();
     }
   }
 
@@ -524,6 +532,7 @@
 
   function buildRTMatrix(year, mode, sortMode) {
     var rtMap = {};
+    var rtDateMap = {};
     var monthTotals = new Array(12).fill(0);
     var matchedCount = 0;
 
@@ -546,8 +555,12 @@
 
       if (!rtMap[r.r]) {
         rtMap[r.r] = new Array(12).fill(0);
+        rtDateMap[r.r] = new Array(12).fill('');
       }
       rtMap[r.r][targetMonth - 1] += r.i;
+      if (!rtDateMap[r.r][targetMonth - 1] || r.t > rtDateMap[r.r][targetMonth - 1]) {
+        rtDateMap[r.r][targetMonth - 1] = r.t;
+      }
       monthTotals[targetMonth - 1] += r.i;
       matchedCount++;
     }
@@ -575,7 +588,12 @@
     var rows = rtKeys.map(function (rt) {
       var vals = rtMap[rt];
       var total = vals.reduce(function (acc, v) { return acc + v; }, 0);
-      return { rt: rt, months: vals, total: total };
+      return {
+        rt: rt,
+        months: vals,
+        latestDates: rtDateMap[rt],
+        total: total
+      };
     });
 
     var totalMax = 0;
@@ -720,7 +738,7 @@
       outBg: isDark ? 'rgba(251, 113, 133, 0.85)' : 'rgba(220, 38, 38, 0.82)',
       aBg: isDark ? 'rgba(59, 130, 246, 0.88)' : 'rgba(37, 99, 235, 0.88)',
       bBg: isDark ? 'rgba(251, 191, 36, 0.82)' : 'rgba(217, 119, 6, 0.78)',
-      tooltipBg: isDark ? '#0f172a' : '#0f172a'
+      tooltipBg: '#0f172a'
     };
   }
 
@@ -926,7 +944,7 @@
         if (val <= 0) {
           return '<td class="text-right num cell-zero">—</td>';
         }
-        var cls = 'text-right num';
+        var cls = 'text-right num cell-clickable';
         var title = MONTHS_FULL[mIdx] + ' • ' + row.rt + ': ' + formatRp(val);
         var isMax = val === matrix.monthMax[mIdx] && matrix.monthMax[mIdx] > 0;
         var isMin = val === matrix.monthMin[mIdx] && matrix.monthMin[mIdx] > 0 && matrix.monthMin[mIdx] < matrix.monthMax[mIdx];
@@ -938,7 +956,14 @@
           cls += ' cell-min';
           title += ' (Terendah)';
         }
-        return '<td class="' + cls + '" title="' + escapeHtml(title) + '">' + formatNum(val) + '</td>';
+        title += ' • Klik untuk buat kuitansi';
+
+        return '<td class="' + cls + '" ' +
+          'data-kw-rt="' + escapeHtml(row.rt) + '" ' +
+          'data-kw-month="' + (mIdx + 1) + '" ' +
+          'data-kw-amount="' + val + '" ' +
+          'data-kw-date="' + escapeHtml(row.latestDates[mIdx] || '') + '" ' +
+          'title="' + escapeHtml(title) + '">' + formatNum(val) + '</td>';
       }).join('');
 
       var totCls = 'text-right num col-total';
@@ -968,6 +993,317 @@
       '</tr>';
   }
 
+  function renderAggPieChart(items) {
+    var card = $('aggPieCard');
+    var canvas = $('aggPieChart');
+    if (!card || !canvas) return;
+
+    if (typeof window.Chart === 'undefined') {
+      setTimeout(function () { renderAggPieChart(items); }, 150);
+      return;
+    }
+
+    var activeItems = (items || []).filter(function (it) { return it.volume > 0; });
+    if (!activeItems.length) {
+      card.classList.add('is-hidden');
+      if (state.aggPieChartInstance) {
+        state.aggPieChartInstance.destroy();
+        state.aggPieChartInstance = null;
+      }
+      return;
+    }
+
+    card.classList.remove('is-hidden');
+
+    var sorted = activeItems.slice().sort(function (a, b) { return b.volume - a.volume; });
+    var totalVol = sorted.reduce(function (acc, it) { return acc + it.volume; }, 0) || 1;
+
+    var mainSlices = [];
+    var minorItems = [];
+
+    sorted.forEach(function (it, idx) {
+      var pct = (it.volume / totalVol) * 100;
+      if (sorted.length > 5 && (pct < 1.5 || idx >= 7)) {
+        minorItems.push(it);
+      } else {
+        mainSlices.push({
+          kode: state.summaryTab === 'kode' ? it.label : it.kodeHint,
+          fullLabel: it.label,
+          volume: it.volume,
+          pct: pct
+        });
+      }
+    });
+
+    if (minorItems.length === 1) {
+      var singleMinor = minorItems[0];
+      mainSlices.push({
+        kode: state.summaryTab === 'kode' ? singleMinor.label : singleMinor.kodeHint,
+        fullLabel: singleMinor.label,
+        volume: singleMinor.volume,
+        pct: (singleMinor.volume / totalVol) * 100
+      });
+    } else if (minorItems.length > 1) {
+      var minorVol = minorItems.reduce(function (acc, it) { return acc + it.volume; }, 0);
+      var minorCodes = minorItems.map(function (it) {
+        return state.summaryTab === 'kode' ? it.label : it.kodeHint;
+      }).join(', ');
+      mainSlices.push({
+        kode: 'LAINNYA',
+        fullLabel: minorItems.length + ' kode lainnya (' + minorCodes + ')',
+        volume: minorVol,
+        pct: (minorVol / totalVol) * 100
+      });
+    }
+
+    var pieSlices = mainSlices;
+
+    var periodText = state.summaryMonth === 'all'
+      ? 'Tahun ' + state.selectedYear
+      : MONTHS_FULL[parseInt(state.summaryMonth, 10) - 1] + ' ' + state.selectedYear;
+
+    $('aggPieTitle').textContent = (state.summaryTab === 'kode' ? 'Proporsi per KODE' : 'Proporsi per KETERANGAN (KODE)') + ' — ' + periodText;
+    $('aggPieSub').textContent = 'Diagram lingkaran persentase volume transaksi beserta panah penunjuk KODE';
+    $('aggPieTotalBadge').textContent = 'Total Volume: ' + formatRp(totalVol);
+
+    var isDark = state.theme === 'dark';
+    var borderStroke = isDark ? '#182234' : '#f8fafc';
+    var textPrimary = isDark ? '#f1f5f9' : '#0f172a';
+    var textMuted = isDark ? '#94a3b8' : '#475569';
+
+    var labels = pieSlices.map(function (s) { return s.kode; });
+    var dataVals = pieSlices.map(function (s) { return s.volume; });
+    var bgColors = pieSlices.map(function (_, idx) { return PIE_SLICE_COLORS[idx % PIE_SLICE_COLORS.length]; });
+
+    var aggPieCalloutPlugin = {
+      id: 'aggPieCalloutArrows',
+      afterDatasetsDraw: function (chart) {
+        var meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+
+        var ctx = chart.ctx;
+        var chartW = chart.width;
+        var chartH = chart.height;
+        var isCompact = chartW < 500;
+
+        var callouts = [];
+        var circleCx = 0;
+        var circleCy = 0;
+        var circleR = 0;
+
+        meta.data.forEach(function (arc, idx) {
+          var slice = pieSlices[idx];
+          if (!slice || slice.volume <= 0) return;
+
+          var midAngle = (arc.startAngle + arc.endAngle) / 2;
+          var cosA = Math.cos(midAngle);
+          var sinA = Math.sin(midAngle);
+          var R = arc.outerRadius;
+          var cx = arc.x;
+          var cy = arc.y;
+
+          circleCx = cx;
+          circleCy = cy;
+          circleR = R;
+
+          var tipX = cx + cosA * (R + 2);
+          var tipY = cy + sinA * (R + 2);
+
+          var radialOut = isCompact ? 14 : 20;
+          var radialX = cx + cosA * (R + radialOut);
+          var radialY = cy + sinA * (R + radialOut);
+
+          callouts.push({
+            idx: idx,
+            slice: slice,
+            color: bgColors[idx],
+            isRight: cosA >= 0,
+            cx: cx,
+            cy: cy,
+            R: R,
+            tipX: tipX,
+            tipY: tipY,
+            radialX: radialX,
+            radialY: radialY,
+            labelY: radialY
+          });
+        });
+
+        var rightList = callouts.filter(function (c) { return c.isRight; }).sort(function (a, b) { return a.radialY - b.radialY; });
+        var leftList = callouts.filter(function (c) { return !c.isRight; }).sort(function (a, b) { return a.radialY - b.radialY; });
+
+        var minGap = isCompact ? 20 : 24;
+        var topBound = Math.max(16, circleCy - circleR - (isCompact ? 14 : 20));
+        var bottomBound = Math.min(chartH - 16, circleCy + circleR + (isCompact ? 14 : 20));
+
+        function resolveVerticalOverlap(list) {
+          if (!list.length) return;
+          for (var i = 1; i < list.length; i++) {
+            if (list[i].labelY < list[i - 1].labelY + minGap) {
+              list[i].labelY = list[i - 1].labelY + minGap;
+            }
+          }
+          if (list[list.length - 1].labelY > bottomBound) {
+            list[list.length - 1].labelY = bottomBound;
+            for (var j = list.length - 2; j >= 0; j--) {
+              if (list[j].labelY > list[j + 1].labelY - minGap) {
+                list[j].labelY = list[j + 1].labelY - minGap;
+              }
+            }
+          }
+          if (list[0].labelY < topBound) {
+            list[0].labelY = topBound;
+            for (var k = 1; k < list.length; k++) {
+              if (list[k].labelY < list[k - 1].labelY + minGap) {
+                list[k].labelY = list[k - 1].labelY + minGap;
+              }
+            }
+          }
+        }
+
+        resolveVerticalOverlap(rightList);
+        resolveVerticalOverlap(leftList);
+
+        ctx.save();
+        var kodeFont = isCompact ? '700 10px "IBM Plex Mono", monospace' : '700 11.5px "IBM Plex Mono", monospace';
+        var pctFont = isCompact ? '600 9.5px "IBM Plex Mono", monospace' : '600 11px "IBM Plex Mono", monospace';
+
+        callouts.forEach(function (c) {
+          var pctText = c.slice.pct < 0.1 ? '<0.1%' : (c.slice.pct.toFixed(1) + '%');
+          var kodeText = c.slice.kode;
+
+          ctx.font = kodeFont;
+          var kodeW = ctx.measureText(kodeText).width;
+          ctx.font = pctFont;
+          var pctW = ctx.measureText(pctText).width;
+          var totalTextW = kodeW + 5 + pctW;
+
+          var outerClearance = isCompact ? 16 : 24;
+          var shelfX = c.isRight
+            ? Math.max(c.radialX + 6, c.cx + c.R + outerClearance)
+            : Math.min(c.radialX - 6, c.cx - c.R - outerClearance);
+
+          var labelEdgeX = c.isRight
+            ? Math.min(chartW - totalTextW - 8, shelfX + (isCompact ? 8 : 14))
+            : Math.max(totalTextW + 8, shelfX - (isCompact ? 8 : 14));
+
+          if (c.isRight && shelfX > labelEdgeX) shelfX = labelEdgeX;
+          if (!c.isRight && shelfX < labelEdgeX) shelfX = labelEdgeX;
+
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = 1.65;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(labelEdgeX, c.labelY);
+          ctx.lineTo(shelfX, c.labelY);
+          ctx.lineTo(c.radialX, c.radialY);
+          ctx.lineTo(c.tipX, c.tipY);
+          ctx.stroke();
+
+          var arrowAngle = Math.atan2(c.tipY - c.radialY, c.tipX - c.radialX);
+          var arrowLen = isCompact ? 5.5 : 7;
+          var arrowSpread = Math.PI / 6.5;
+
+          ctx.fillStyle = c.color;
+          ctx.beginPath();
+          ctx.moveTo(c.tipX, c.tipY);
+          ctx.lineTo(
+            c.tipX - arrowLen * Math.cos(arrowAngle - arrowSpread),
+            c.tipY - arrowLen * Math.sin(arrowAngle - arrowSpread)
+          );
+          ctx.lineTo(
+            c.tipX - arrowLen * Math.cos(arrowAngle + arrowSpread),
+            c.tipY - arrowLen * Math.sin(arrowAngle + arrowSpread)
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.textBaseline = 'middle';
+          if (c.isRight) {
+            var startTextX = labelEdgeX + 5;
+            ctx.textAlign = 'left';
+            ctx.font = kodeFont;
+            ctx.fillStyle = textPrimary;
+            ctx.fillText(kodeText, startTextX, c.labelY);
+
+            ctx.font = pctFont;
+            ctx.fillStyle = textMuted;
+            ctx.fillText(pctText, startTextX + kodeW + 5, c.labelY);
+          } else {
+            var rightEdgeTextX = labelEdgeX - 5;
+            ctx.textAlign = 'right';
+            ctx.font = pctFont;
+            ctx.fillStyle = textMuted;
+            ctx.fillText(pctText, rightEdgeTextX, c.labelY);
+
+            ctx.font = kodeFont;
+            ctx.fillStyle = textPrimary;
+            ctx.fillText(kodeText, rightEdgeTextX - pctW - 5, c.labelY);
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    var isMobileScreen = window.innerWidth < 540;
+    var sidePad = isMobileScreen ? 86 : 140;
+    var vertPad = isMobileScreen ? 24 : 30;
+
+    if (state.aggPieChartInstance) {
+      state.aggPieChartInstance.destroy();
+    }
+
+    state.aggPieChartInstance = new window.Chart(canvas.getContext('2d'), {
+      type: 'pie',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: dataVals,
+          backgroundColor: bgColors,
+          borderColor: borderStroke,
+          borderWidth: 2,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 320 },
+        layout: {
+          padding: {
+            top: vertPad,
+            bottom: vertPad,
+            left: sidePad,
+            right: sidePad
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleFont: { family: "'IBM Plex Sans', sans-serif", size: 12, weight: '700' },
+            bodyFont: { family: "'IBM Plex Mono', monospace", size: 12 },
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              title: function (ctxItems) {
+                var idx = ctxItems[0].dataIndex;
+                var sl = pieSlices[idx];
+                return sl ? (sl.kode + ' — ' + sl.fullLabel) : '';
+              },
+              label: function (ctx) {
+                var sl = pieSlices[ctx.dataIndex];
+                var pctStr = sl ? sl.pct.toFixed(1) + '%' : '';
+                return ' Volume: ' + formatRp(ctx.parsed) + ' (' + pctStr + ')';
+              }
+            }
+          }
+        }
+      },
+      plugins: [aggPieCalloutPlugin]
+    });
+  }
+
   function renderSummaryTable() {
     var summary = buildGroupSummary(state.selectedYear, state.summaryMonth, state.summaryTab);
     $('sumLabelCol').textContent = state.summaryTab === 'kode' ? 'Kode' : 'Keterangan';
@@ -976,6 +1312,8 @@
     var items = summary.items.filter(function (it) {
       return !q || it.label.toLowerCase().indexOf(q) !== -1 || it.kodeHint.toLowerCase().indexOf(q) !== -1;
     });
+
+    renderAggPieChart(items);
 
     items.sort(function (a, b) {
       if (state.summarySort === 'masuk') return b.masuk - a.masuk || b.volume - a.volume;
@@ -1422,6 +1760,34 @@
       renderRTTable();
     });
 
+    $('rtTableBody').addEventListener('click', function (e) {
+      var cell = e.target.closest('td.cell-clickable');
+      if (!cell) return;
+
+      var rt = cell.getAttribute('data-kw-rt');
+      var month = parseInt(cell.getAttribute('data-kw-month'), 10);
+      var amount = parseFloat(cell.getAttribute('data-kw-amount')) || 0;
+      var txDateYmd = cell.getAttribute('data-kw-date') || '';
+
+      if (amount <= 0) return;
+
+      var rect = cell.getBoundingClientRect();
+      var cellTopInDoc = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+
+      if (typeof window.openKwitansiModal === 'function') {
+        window.openKwitansiModal({
+          year: state.selectedYear,
+          month: month,
+          rt: rt,
+          amount: amount,
+          defaultDateYmd: txDateYmd,
+          cellTopInDoc: cellTopInDoc
+        });
+      } else {
+        showToast('Modul kuitansi belum dimuat. Pastikan file kwitansi_modal.html sudah ditambahkan.');
+      }
+    });
+
     document.querySelectorAll('.sum-tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         document.querySelectorAll('.sum-tab-btn').forEach(function (b) {
@@ -1464,7 +1830,12 @@
       renderTxTable();
     });
 
-    window.addEventListener('resize', postIframeHeight);
+    window.addEventListener('resize', function () {
+      postIframeHeight();
+      if (state.records.length) {
+        renderSummaryTable();
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
