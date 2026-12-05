@@ -228,6 +228,10 @@
           <span class="legend-item"><i class="swatch swatch-max"></i> Tertinggi di bulan tersebut</span>
           <span class="legend-item"><i class="swatch swatch-min"></i> Terendah (&gt; Rp 0) di bulan tersebut</span>
           <span class="legend-item"><i class="swatch swatch-zero"></i> Belum ada setoran / Rp 0</span>
+          <span class="legend-item legend-kw-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"></path></svg>
+            Klik angka setoran untuk buat kuitansi
+          </span>
         </div>
 
         <div class="table-wrap">
@@ -302,6 +306,19 @@
               <option value="count">Jumlah Transaksi</option>
               <option value="label">Abjad A–Z</option>
             </select>
+          </div>
+        </div>
+
+        <div class="agg-pie-card" id="aggPieCard">
+          <div class="agg-pie-head">
+            <div>
+              <h3 class="agg-pie-title" id="aggPieTitle">Distribusi Porsi per KODE</h3>
+              <p class="agg-pie-sub" id="aggPieSub">Proporsi volume transaksi dengan penunjuk KODE dan persentase</p>
+            </div>
+            <span class="delta-pill delta-neutral num" id="aggPieTotalBadge">Total: Rp 0</span>
+          </div>
+          <div class="agg-pie-stage">
+            <canvas id="aggPieChart"></canvas>
           </div>
         </div>
 
@@ -412,6 +429,7 @@
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
+  <?!= include('kwitansi_modal'); ?>
   <?!= include('dash_js'); ?>
 </body>
 </html>
