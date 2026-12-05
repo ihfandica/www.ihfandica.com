@@ -3,6 +3,7 @@
 <html b:css='false' b:responsive='true' b:version='2' class='v2' expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
 <head>
   <meta charset='utf-8'/>
+  <meta content='noindex, nofollow' name='robots'/>
   <meta content='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1' name='viewport'/>
   <title><data:blog.pageTitle/></title>
 
@@ -30,17 +31,13 @@
   </script>
 
   <b:skin><![CDATA[
-    * {
-      box-sizing: border-box;
-    }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #f8fafc;
-      overflow-x: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+      background-color: #0b1120;
     }
 
     #content-section, .section, .widget {
@@ -48,39 +45,30 @@
     }
 
     .arisan-embed-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 16px 12px;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      z-index: 999999;
     }
 
     #arisanFrame {
       display: block;
       width: 100%;
-      height: 92vh;
-      min-height: 750px;
+      height: 100%;
+      min-width: 100%;
+      min-height: 100%;
       border: none;
-      border-radius: 14px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-      background-color: #ffffff;
-    }
-
-    @media screen and (max-width: 768px) {
-      .arisan-embed-wrapper {
-        padding: 0;
-        max-width: 100%;
-      }
-      #arisanFrame {
-        height: 100vh;
-        min-height: 100vh;
-        border-radius: 0;
-        box-shadow: none;
-      }
+      outline: none;
+      margin: 0;
+      padding: 0;
+      background-color: transparent;
     }
   ]]></b:skin>
 </head>
@@ -94,7 +82,6 @@
       allow='clipboard-write'
       frameborder='0'
       id='arisanFrame'
-      loading='lazy'
       src='https://script.google.com/macros/s/.../exec'
       title='Sistem Pengocok Arisan Digital'>
     </iframe>
