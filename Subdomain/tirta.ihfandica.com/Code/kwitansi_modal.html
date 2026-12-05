@@ -1,1 +1,1631 @@
+<style>
+  .kw-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
 
+  .kw-modal-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .kw-modal-backdrop.is-tall-iframe {
+    align-items: flex-start;
+  }
+
+  .kw-modal-dialog {
+    width: 100%;
+    max-width: 1040px;
+    max-height: min(92dvh, 860px);
+    margin: auto;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    transform: translateY(8px) scale(0.985);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kw-modal-backdrop.is-tall-iframe .kw-modal-dialog {
+    margin: 0 auto;
+    max-height: none;
+  }
+
+  .kw-modal-backdrop.is-open .kw-modal-dialog {
+    transform: translateY(0) scale(1);
+  }
+
+  .kw-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .kw-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .kw-modal-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .kw-modal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .kw-modal-sub {
+    margin: 2px 0 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kw-modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .kw-modal-close:hover {
+    background: var(--out-bg);
+    color: var(--out-color);
+    border-color: var(--out-border);
+  }
+
+  .kw-modal-body {
+    padding: 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: 356px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .kw-form-panel {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .kw-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+    min-width: 0;
+  }
+
+  .kw-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .kw-label-hint {
+    font-weight: 500;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .kw-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .kw-input.is-mono {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  .kw-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .kw-input[readonly] {
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    cursor: default;
+  }
+
+  .kw-terbilang-box {
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border-strong);
+    background: var(--bg-surface);
+    font-size: 0.79rem;
+    font-style: italic;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .kw-dropdown {
+    position: relative;
+    width: 100%;
+  }
+
+  .kw-dropdown.is-open {
+    z-index: 80;
+  }
+
+  .kw-dd-trigger {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  .kw-dd-trigger:hover {
+    background: var(--bg-hover);
+  }
+
+  .kw-dropdown.is-open .kw-dd-trigger,
+  .kw-dd-trigger:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .kw-dd-chevron {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+
+  .kw-dropdown.is-open .kw-dd-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  .kw-dd-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 5px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    animation: kwDropAnim 0.14s ease-out;
+  }
+
+  .kw-dropdown.is-open .kw-dd-menu {
+    display: block;
+  }
+
+  .kw-dropdown.open-up .kw-dd-menu {
+    top: auto;
+    bottom: calc(100% + 5px);
+  }
+
+  @keyframes kwDropAnim {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kw-dd-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    font-weight: 500;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .kw-dd-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .kw-dd-item.is-selected {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .kw-dd-check {
+    opacity: 0;
+    flex-shrink: 0;
+  }
+
+  .kw-dd-item.is-selected .kw-dd-check {
+    opacity: 1;
+  }
+
+  .kw-datepicker {
+    position: relative;
+    width: 100%;
+  }
+
+  .kw-datepicker.is-open {
+    z-index: 85;
+  }
+
+  .kw-dp-trigger {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  .kw-dp-trigger:hover {
+    background: var(--bg-hover);
+  }
+
+  .kw-datepicker.is-open .kw-dp-trigger,
+  .kw-dp-trigger:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .kw-dp-popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 292px;
+    max-width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    animation: kwDropAnim 0.14s ease-out;
+  }
+
+  .kw-datepicker.is-open .kw-dp-popover {
+    display: block;
+  }
+
+  .kw-datepicker.open-up .kw-dp-popover {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  .kw-dp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .kw-dp-nav {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease;
+  }
+
+  .kw-dp-nav:hover {
+    background: var(--bg-hover);
+    color: var(--accent);
+  }
+
+  .kw-dp-selectors {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kw-dp-selectors .kw-dropdown {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kw-dp-selectors .kw-dd-trigger {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 0.76rem;
+  }
+
+  .kw-dp-selectors .kw-dd-menu {
+    max-height: 170px;
+    z-index: 95;
+  }
+
+  .kw-dp-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .kw-dp-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  .kw-dp-day {
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .kw-dp-day:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  .kw-dp-day.is-outside {
+    color: var(--text-muted);
+    opacity: 0.45;
+  }
+
+  .kw-dp-day.is-today {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .kw-dp-day.is-selected {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .kw-dp-foot {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .kw-dp-today-btn {
+    border: none;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .kw-dp-today-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .kw-preview-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .kw-preview-stage {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .kw-canvas-wrap {
+    width: 100%;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    border: 1px solid rgba(59, 122, 158, 0.35);
+    background: #f3f9fc;
+  }
+
+  #kwPreviewCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .kw-preview-note {
+    margin-top: 8px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .kw-export-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+
+  .btn-kw-jpg {
+    background: var(--in-color);
+    border-color: var(--in-color);
+    color: #ffffff;
+  }
+
+  .btn-kw-jpg:hover:not(:disabled) {
+    filter: brightness(0.93);
+    background: var(--in-color);
+    border-color: var(--in-color);
+  }
+
+  @media (max-width: 860px) {
+    .kw-modal-body {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .kw-modal-backdrop {
+      padding: 8px;
+    }
+    .kw-modal-dialog {
+      max-height: 94dvh;
+    }
+    .kw-modal-header {
+      padding: 12px 14px;
+    }
+    .kw-modal-body {
+      padding: 12px;
+      gap: 12px;
+    }
+    .kw-preview-stage {
+      padding: 10px;
+    }
+    .kw-export-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .kw-export-bar .btn {
+      width: 100%;
+    }
+  }
+</style>
+
+<div id="kwModalBackdrop" class="kw-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="kwModalTitle" aria-hidden="true">
+  <div class="kw-modal-dialog" id="kwModalDialog">
+    <div class="kw-modal-header">
+      <div class="kw-modal-title-wrap">
+        <div class="kw-modal-badge" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"></path>
+            <line x1="8" y1="8" x2="16" y2="8"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+            <line x1="8" y1="16" x2="12" y2="16"></line>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <h3 class="kw-modal-title" id="kwModalTitle">Buat Kuitansi Setoran RT</h3>
+          <p class="kw-modal-sub" id="kwModalSubtitle">Pratinjau langsung &amp; unduh resolusi tinggi (PDF &amp; JPG)</p>
+        </div>
+      </div>
+      <button type="button" id="btnKwClose" class="kw-modal-close" aria-label="Tutup Modal Kuitansi" title="Tutup">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="kw-modal-body" id="kwModalBody">
+      <div class="kw-form-panel">
+        <div class="kw-field">
+          <label class="kw-label" for="kwInputNo">
+            <span>Nomor Kuitansi</span>
+            <span class="kw-label-hint">Otomatis (PGYTB-YYMM-RTXXX)</span>
+          </label>
+          <input type="text" id="kwInputNo" class="kw-input is-mono" autocomplete="off">
+        </div>
+
+        <div class="kw-field">
+          <label class="kw-label" for="kwInputDari">
+            <span>Telah terima dari</span>
+            <span class="kw-label-hint">Diisi oleh pengunduh</span>
+          </label>
+          <input type="text" id="kwInputDari" class="kw-input" placeholder="Masukkan nama penyetor / pengurus RT..." autocomplete="off">
+        </div>
+
+        <div class="kw-field">
+          <label class="kw-label" for="kwInputNominalView">
+            <span>Nominal Setoran</span>
+            <span class="kw-label-hint">Otomatis dari rekap</span>
+          </label>
+          <input type="text" id="kwInputNominalView" class="kw-input is-mono" readonly>
+        </div>
+
+        <div class="kw-field">
+          <span class="kw-label">
+            <span>Uang sejumlah (Terbilang)</span>
+            <span class="kw-label-hint">Otomatis Rupiah ID</span>
+          </span>
+          <div id="kwTerbilangPreview" class="kw-terbilang-box">—</div>
+        </div>
+
+        <div class="kw-field">
+          <label class="kw-label" for="kwInputUntuk">
+            <span>Untuk pembayaran</span>
+            <span class="kw-label-hint">Otomatis sesuai bulan &amp; RT</span>
+          </label>
+          <input type="text" id="kwInputUntuk" class="kw-input" autocomplete="off">
+        </div>
+
+        <div class="kw-field">
+          <span class="kw-label">
+            <span>Tanggal Kuitansi (Kendal)</span>
+            <span class="kw-label-hint">DD MMMM YYYY</span>
+          </span>
+          <div class="kw-datepicker" id="kwDatePicker">
+            <button type="button" class="kw-dp-trigger" id="kwDpTrigger" aria-haspopup="dialog" aria-expanded="false">
+              <span id="kwDpLabel">05 Desember 2026</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </button>
+
+            <div class="kw-dp-popover" id="kwDpPopover" role="dialog" aria-label="Pilih Tanggal Kuitansi">
+              <div class="kw-dp-head">
+                <button type="button" class="kw-dp-nav" id="kwDpPrevMonth" title="Bulan Sebelumnya" aria-label="Bulan Sebelumnya">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div class="kw-dp-selectors">
+                  <div class="kw-dropdown" id="kwDpMonthDropdown">
+                    <button type="button" class="kw-dd-trigger" id="kwDpMonthTrigger" aria-expanded="false">
+                      <span id="kwDpMonthLabel">Desember</span>
+                      <svg class="kw-dd-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="kw-dd-menu" id="kwDpMonthMenu"></div>
+                  </div>
+                  <div class="kw-dropdown" id="kwDpYearDropdown">
+                    <button type="button" class="kw-dd-trigger" id="kwDpYearTrigger" aria-expanded="false">
+                      <span id="kwDpYearLabel">2026</span>
+                      <svg class="kw-dd-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="kw-dd-menu" id="kwDpYearMenu"></div>
+                  </div>
+                </div>
+                <button type="button" class="kw-dp-nav" id="kwDpNextMonth" title="Bulan Berikutnya" aria-label="Bulan Berikutnya">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+              <div class="kw-dp-weekdays">
+                <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+              </div>
+              <div class="kw-dp-days" id="kwDpDaysGrid"></div>
+              <div class="kw-dp-foot">
+                <span style="font-size:0.71rem;color:var(--text-muted);">Lokasi: Kendal</span>
+                <button type="button" class="kw-dp-today-btn" id="kwDpTodayBtn">Hari Ini</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kw-field">
+          <span class="kw-label">
+            <span>Diterima oleh</span>
+            <span class="kw-label-hint">Penerima uang &amp; tanda tangan</span>
+          </span>
+          <div class="kw-dropdown" id="kwSignerDropdown">
+            <button type="button" class="kw-dd-trigger" id="kwSignerTrigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="kwSignerLabel">Mahfuddin Firdaus</span>
+              <svg class="kw-dd-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="kw-dd-menu" id="kwSignerMenu" role="listbox"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kw-preview-panel">
+        <div class="kw-preview-stage">
+          <div class="kw-canvas-wrap">
+            <canvas id="kwPreviewCanvas" width="2400" height="1060"></canvas>
+          </div>
+          <p class="kw-preview-note">
+            Pratinjau nyata resolusi tinggi (2400 × 1060 px • Standar Cetak 300 DPI). Perubahan teks langsung tampil di atas.
+          </p>
+        </div>
+
+        <div class="kw-export-bar">
+          <button type="button" id="btnKwDownloadJpg" class="btn btn-kw-jpg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span>Unduh JPG (Kualitas Tinggi)</span>
+          </button>
+
+          <button type="button" id="btnKwDownloadPdf" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <polyline points="9 15 12 18 15 15"></polyline>
+            </svg>
+            <span>Unduh PDF (Kualitas Tinggi)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KW_MONTHS = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  var KW_SIGNER_LIST = [
+    'Mahfuddin Firdaus',
+    'Ihfandi C. A'
+  ];
+
+  var kwState = {
+    year: new Date().getFullYear(),
+    month: new Date().getMonth() + 1,
+    rt: 'RT001',
+    amount: 0,
+    nomor: '',
+    dari: '',
+    untuk: '',
+    penandaTangan: KW_SIGNER_LIST[0],
+    selectedDate: new Date(),
+    viewYear: new Date().getFullYear(),
+    viewMonth: new Date().getMonth()
+  };
+
+  function kwEl(id) {
+    return document.getElementById(id);
+  }
+
+  function isAutoResizedTallIframe() {
+    var inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch (e) {
+      inIframe = true;
+    }
+    if (!inIframe) return false;
+
+    var screenH = (window.screen && window.screen.height) ? window.screen.height : 900;
+    return window.innerHeight > Math.max(screenH * 1.25, 1300);
+  }
+
+  function kwNotify(msg) {
+    var container = document.getElementById('toastContainer');
+    if (!container) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 3200);
+  }
+
+  function angkaKeKata(n) {
+    var satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (n === 0) return '';
+    if (n < 12) return satuan[n];
+    if (n < 20) return angkaKeKata(n - 10) + ' belas';
+    if (n < 100) {
+      return angkaKeKata(Math.floor(n / 10)) + ' puluh' + (n % 10 !== 0 ? ' ' + angkaKeKata(n % 10) : '');
+    }
+    if (n < 200) {
+      return 'seratus' + (n - 100 !== 0 ? ' ' + angkaKeKata(n - 100) : '');
+    }
+    if (n < 1000) {
+      return angkaKeKata(Math.floor(n / 100)) + ' ratus' + (n % 100 !== 0 ? ' ' + angkaKeKata(n % 100) : '');
+    }
+    if (n < 2000) {
+      return 'seribu' + (n - 1000 !== 0 ? ' ' + angkaKeKata(n - 1000) : '');
+    }
+    if (n < 1000000) {
+      return angkaKeKata(Math.floor(n / 1000)) + ' ribu' + (n % 1000 !== 0 ? ' ' + angkaKeKata(n % 1000) : '');
+    }
+    if (n < 1000000000) {
+      return angkaKeKata(Math.floor(n / 1000000)) + ' juta' + (n % 1000000 !== 0 ? ' ' + angkaKeKata(n % 1000000) : '');
+    }
+    if (n < 1000000000000) {
+      return angkaKeKata(Math.floor(n / 1000000000)) + ' miliar' + (n % 1000000000 !== 0 ? ' ' + angkaKeKata(n % 1000000000) : '');
+    }
+    return angkaKeKata(Math.floor(n / 1000000000000)) + ' triliun' + (n % 1000000000000 !== 0 ? ' ' + angkaKeKata(n % 1000000000000) : '');
+  }
+
+  function terbilangRupiah(nominal) {
+    var val = Math.round(Number(nominal) || 0);
+    if (val === 0) return 'Nol rupiah';
+    var prefix = val < 0 ? 'Minus ' : '';
+    var kalimat = angkaKeKata(Math.abs(val)).replace(/\s+/g, ' ').trim();
+    kalimat = kalimat.charAt(0).toUpperCase() + kalimat.slice(1);
+    return prefix + kalimat + ' rupiah';
+  }
+
+  function formatRupiahKwitansi(nominal) {
+    var val = Math.round(Number(nominal) || 0);
+    var formatted = new Intl.NumberFormat('id-ID', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(Math.abs(val));
+    return (val < 0 ? '-Rp ' : 'Rp ') + formatted;
+  }
+
+  function normalizeRTCode(rt) {
+    var digits = String(rt || '').replace(/\D/g, '');
+    if (!digits) return 'RT000';
+    while (digits.length < 3) digits = '0' + digits;
+    return 'RT' + digits;
+  }
+
+  function formatTanggalIndo(dateObj) {
+    var d = dateObj instanceof Date && !isNaN(dateObj.getTime()) ? dateObj : new Date();
+    var dd = String(d.getDate()).padStart(2, '0');
+    var mmmm = KW_MONTHS[d.getMonth()];
+    var yyyy = d.getFullYear();
+    return dd + ' ' + mmmm + ' ' + yyyy;
+  }
+
+  function parseYmdToDate(ymdStr) {
+    if (!ymdStr) return null;
+    var m = String(ymdStr).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return null;
+    var dt = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function closeAllKwPopups(exceptId) {
+    ['kwSignerDropdown', 'kwDpMonthDropdown', 'kwDpYearDropdown'].forEach(function (id) {
+      if (id !== exceptId) {
+        var el = kwEl(id);
+        if (el) {
+          el.classList.remove('is-open', 'open-up');
+          var btn = el.querySelector('.kw-dd-trigger');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+
+    if (exceptId !== 'kwDatePicker' && exceptId !== 'kwDpMonthDropdown' && exceptId !== 'kwDpYearDropdown') {
+      var dp = kwEl('kwDatePicker');
+      if (dp) {
+        dp.classList.remove('is-open', 'open-up');
+        var dpBtn = kwEl('kwDpTrigger');
+        if (dpBtn) dpBtn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
+  function renderSignerDropdown() {
+    var label = kwEl('kwSignerLabel');
+    var menu = kwEl('kwSignerMenu');
+    if (!label || !menu) return;
+
+    label.textContent = kwState.penandaTangan;
+    menu.innerHTML = KW_SIGNER_LIST.map(function (nama, idx) {
+      var isSel = nama === kwState.penandaTangan;
+      return '<button type="button" class="kw-dd-item' + (isSel ? ' is-selected' : '') + '" role="option" aria-selected="' + (isSel ? 'true' : 'false') + '" data-signer="' + nama + '">' +
+        '<span>' + (idx + 1) + '. ' + nama + '</span>' +
+        '<svg class="kw-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderDatePicker() {
+    var dpLabel = kwEl('kwDpLabel');
+    var monthLabel = kwEl('kwDpMonthLabel');
+    var yearLabel = kwEl('kwDpYearLabel');
+    var monthMenu = kwEl('kwDpMonthMenu');
+    var yearMenu = kwEl('kwDpYearMenu');
+    var daysGrid = kwEl('kwDpDaysGrid');
+    if (!daysGrid) return;
+
+    dpLabel.textContent = formatTanggalIndo(kwState.selectedDate);
+    monthLabel.textContent = KW_MONTHS[kwState.viewMonth];
+    yearLabel.textContent = String(kwState.viewYear);
+
+    monthMenu.innerHTML = KW_MONTHS.map(function (mName, mIdx) {
+      var isSel = mIdx === kwState.viewMonth;
+      return '<button type="button" class="kw-dd-item' + (isSel ? ' is-selected' : '') + '" data-dp-month="' + mIdx + '">' +
+        '<span>' + mName + '</span>' +
+      '</button>';
+    }).join('');
+
+    var currYear = new Date().getFullYear();
+    var yearsHtml = '';
+    for (var y = currYear + 2; y >= currYear - 6; y--) {
+      var isSelY = y === kwState.viewYear;
+      yearsHtml += '<button type="button" class="kw-dd-item' + (isSelY ? ' is-selected' : '') + '" data-dp-year="' + y + '">' +
+        '<span>' + y + '</span>' +
+      '</button>';
+    }
+    yearMenu.innerHTML = yearsHtml;
+
+    var firstDay = new Date(kwState.viewYear, kwState.viewMonth, 1).getDay();
+    var daysInMonth = new Date(kwState.viewYear, kwState.viewMonth + 1, 0).getDate();
+    var prevMonthDays = new Date(kwState.viewYear, kwState.viewMonth, 0).getDate();
+
+    var today = new Date();
+    var selD = kwState.selectedDate;
+    var cellsHtml = '';
+
+    for (var p = firstDay - 1; p >= 0; p--) {
+      var prevNum = prevMonthDays - p;
+      cellsHtml += '<button type="button" class="kw-dp-day is-outside" data-dp-offset="-1" data-dp-day="' + prevNum + '">' + prevNum + '</button>';
+    }
+
+    for (var d = 1; d <= daysInMonth; d++) {
+      var isToday = d === today.getDate() && kwState.viewMonth === today.getMonth() && kwState.viewYear === today.getFullYear();
+      var isSelected = d === selD.getDate() && kwState.viewMonth === selD.getMonth() && kwState.viewYear === selD.getFullYear();
+      var cls = 'kw-dp-day' + (isToday ? ' is-today' : '') + (isSelected ? ' is-selected' : '');
+      cellsHtml += '<button type="button" class="' + cls + '" data-dp-offset="0" data-dp-day="' + d + '">' + d + '</button>';
+    }
+
+    var totalCells = firstDay + daysInMonth;
+    var trailing = (7 - (totalCells % 7)) % 7;
+    for (var n = 1; n <= trailing; n++) {
+      cellsHtml += '<button type="button" class="kw-dp-day is-outside" data-dp-offset="1" data-dp-day="' + n + '">' + n + '</button>';
+    }
+
+    daysGrid.innerHTML = cellsHtml;
+  }
+
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    var words = String(text || '').split(/\s+/);
+    var lines = [];
+    var currentLine = '';
+
+    for (var i = 0; i < words.length; i++) {
+      var word = words[i];
+      var testLine = currentLine ? currentLine + ' ' + word : word;
+      if (ctx.measureText(testLine).width <= maxWidth) {
+        currentLine = testLine;
+      } else {
+        if (currentLine) lines.push(currentLine);
+        currentLine = word;
+      }
+    }
+    if (currentLine) lines.push(currentLine);
+    return lines.length ? lines : [''];
+  }
+
+  function drawParallelogram(ctx, x, y, w, h, skew, fillStyle, strokeStyle) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + skew, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w - skew, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    if (fillStyle) {
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+    }
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGuillocheBackground(ctx, w, h) {
+    var bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, '#eef7fb');
+    bgGrad.addColorStop(0.5, '#f6fbfe');
+    bgGrad.addColorStop(1, '#eaf5fa');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(72, 138, 172, 0.085)';
+    ctx.lineWidth = 1.6;
+    for (var row = 42; row < h - 40; row += 22) {
+      ctx.beginPath();
+      for (var x = 42; x <= w - 42; x += 12) {
+        var yOffset = Math.sin((x * 0.025) + (row * 0.12)) * 4.5;
+        if (x === 42) ctx.moveTo(x, row + yOffset);
+        else ctx.lineTo(x, row + yOffset);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    function drawRosette(cx, cy, maxR, petals, rings, alpha) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(62, 128, 164, ' + alpha + ')';
+      ctx.lineWidth = 1.8;
+      for (var rIdx = 0; rIdx < rings; rIdx++) {
+        var baseR = maxR * (0.38 + (rIdx / rings) * 0.62);
+        var amp = 14 + (rIdx % 3) * 5;
+        ctx.beginPath();
+        for (var deg = 0; deg <= 360; deg += 2) {
+          var rad = (deg * Math.PI) / 180;
+          var wave = Math.sin(rad * petals + rIdx * 0.45) * amp;
+          var r = baseR + wave;
+          var px = cx + Math.cos(rad) * r;
+          var py = cy + Math.sin(rad) * r;
+          if (deg === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawRosette(w * 0.50, h * 0.50, 395, 24, 18, 0.13);
+    drawRosette(w * 0.19, h * 0.56, 230, 18, 11, 0.08);
+    drawRosette(w * 0.81, h * 0.56, 230, 18, 11, 0.08);
+
+    ctx.save();
+    ctx.strokeStyle = '#3b7b9e';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(32, 32, w - 64, h - 64);
+
+    ctx.strokeStyle = '#6ba3c0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 46, w - 92, h - 92);
+
+    var corners = [
+      [46, 46, 1, 1],
+      [w - 46, 46, -1, 1],
+      [46, h - 46, 1, -1],
+      [w - 46, h - 46, -1, -1]
+    ];
+    ctx.fillStyle = '#3b7b9e';
+    corners.forEach(function (c) {
+      ctx.beginPath();
+      ctx.arc(c[0] + c[2] * 14, c[1] + c[3] * 14, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function renderKwitansiCanvas() {
+    var canvas = kwEl('kwPreviewCanvas');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width;
+    var H = canvas.height;
+
+    drawGuillocheBackground(ctx, W, H);
+
+    var labelColor = '#2b5d7a';
+    var inkColor = '#0f172a';
+    var lineColor = '#4f89a8';
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(43, 93, 122, 0.82)';
+    ctx.font = '700 24px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('PAGUYUBAN TIRTA BERKAH', W - 92, 96);
+    ctx.font = '500 18px "IBM Plex Sans", sans-serif';
+    ctx.fillText('BUKTI PEMBAYARAN IURAN AIR BULANAN', W - 92, 122);
+    ctx.restore();
+
+    var leftLabelX = 96;
+    var valueStartX = 485;
+    var rightMarginX = W - 92;
+
+    var yNo = 132;
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 34px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('No.', leftLabelX, yNo);
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(leftLabelX + 74, yNo + 10);
+    ctx.lineTo(leftLabelX + 640, yNo + 10);
+    ctx.stroke();
+
+    ctx.fillStyle = inkColor;
+    ctx.font = '700 33px "IBM Plex Mono", monospace';
+    ctx.fillText(kwState.nomor || '-', leftLabelX + 90, yNo - 2);
+
+    var yDari = 232;
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 33px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Telah terima dari', leftLabelX, yDari);
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(valueStartX, yDari + 12);
+    ctx.lineTo(rightMarginX, yDari + 12);
+    ctx.stroke();
+
+    var dariText = (kwState.dari || '').trim() || '........................................................................';
+    ctx.fillStyle = (kwState.dari || '').trim() ? inkColor : 'rgba(71, 85, 105, 0.45)';
+    ctx.font = '600 36px "IBM Plex Sans", sans-serif';
+    ctx.fillText(dariText, valueStartX + 24, yDari - 2);
+
+    var yUang = 342;
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 33px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Uang sejumlah', leftLabelX, yUang);
+
+    var boxUangX = valueStartX;
+    var boxUangY = yUang - 52;
+    var boxUangW = rightMarginX - valueStartX;
+    var boxUangH = 78;
+    drawParallelogram(ctx, boxUangX, boxUangY, boxUangW, boxUangH, 32, 'rgba(184, 212, 228, 0.58)', 'rgba(79, 137, 168, 0.55)');
+
+    var terbilangStr = terbilangRupiah(kwState.amount);
+    ctx.fillStyle = inkColor;
+    var terbilangFontSize = terbilangStr.length > 68 ? 27 : (terbilangStr.length > 52 ? 30 : 34);
+    ctx.font = 'italic 600 ' + terbilangFontSize + 'px "IBM Plex Sans", sans-serif';
+    ctx.fillText(terbilangStr, boxUangX + 46, yUang - 2);
+
+    var yUntuk1 = 456;
+    var yUntuk2 = 542;
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 33px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Untuk pembayaran', leftLabelX, yUntuk1);
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(valueStartX, yUntuk1 + 12);
+    ctx.lineTo(rightMarginX, yUntuk1 + 12);
+    ctx.moveTo(valueStartX, yUntuk2 + 12);
+    ctx.lineTo(rightMarginX, yUntuk2 + 12);
+    ctx.stroke();
+
+    ctx.fillStyle = inkColor;
+    ctx.font = '500 34px "IBM Plex Sans", sans-serif';
+    var untukLines = wrapCanvasLines(ctx, kwState.untuk || '', (rightMarginX - valueStartX) - 48);
+    if (untukLines[0]) {
+      ctx.fillText(untukLines[0], valueStartX + 24, yUntuk1 - 2);
+    }
+    if (untukLines[1]) {
+      var secondLine = untukLines.slice(1).join(' ');
+      ctx.fillText(secondLine, valueStartX + 24, yUntuk2 - 2);
+    }
+
+    var yRp = 885;
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 42px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Rp.', leftLabelX + 10, yRp);
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(leftLabelX, yRp + 22);
+    ctx.lineTo(leftLabelX + 820, yRp + 22);
+    ctx.stroke();
+
+    drawParallelogram(ctx, leftLabelX + 125, yRp - 64, 675, 86, 34, 'rgba(184, 212, 228, 0.65)', 'rgba(79, 137, 168, 0.65)');
+
+    ctx.fillStyle = inkColor;
+    ctx.font = '700 44px "IBM Plex Mono", monospace';
+    ctx.fillText(formatRupiahKwitansi(kwState.amount), leftLabelX + 175, yRp - 4);
+
+    var signCenterX = W - 430;
+    var yTanggal = 636;
+    var tanggalStr = 'Kendal, ' + formatTanggalIndo(kwState.selectedDate);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = inkColor;
+    ctx.font = '600 32px "IBM Plex Sans", sans-serif';
+    ctx.fillText(tanggalStr, signCenterX, yTanggal);
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(signCenterX - 270, yTanggal + 12);
+    ctx.lineTo(signCenterX + 270, yTanggal + 12);
+    ctx.stroke();
+
+    ctx.fillStyle = labelColor;
+    ctx.font = '600 29px "IBM Plex Sans", sans-serif';
+    ctx.fillText('Diterima oleh,', signCenterX, yTanggal + 56);
+
+    var yNamaPenandaTangan = 918;
+    ctx.fillStyle = inkColor;
+    ctx.font = '700 32px "IBM Plex Sans", sans-serif';
+    ctx.fillText('( ' + (kwState.penandaTangan || KW_SIGNER_LIST[0]) + ' )', signCenterX, yNamaPenandaTangan);
+
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(signCenterX - 220, yNamaPenandaTangan + 10);
+    ctx.lineTo(signCenterX + 220, yNamaPenandaTangan + 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function getSafeFileName(ext) {
+    var base = (kwState.nomor || 'Kuitansi_Tirta_Berkah').replace(/[^a-zA-Z0-9\-_]/g, '_');
+    return 'Kuitansi_' + base + '.' + ext;
+  }
+
+  function downloadKwitansiJPG() {
+    renderKwitansiCanvas();
+    var canvas = kwEl('kwPreviewCanvas');
+    if (!canvas) return;
+
+    try {
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.98);
+      var link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = getSafeFileName('jpg');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      kwNotify('Kuitansi JPG kualitas tinggi berhasil diunduh.');
+    } catch (err) {
+      kwNotify('Gagal mengunduh JPG: ' + (err && err.message ? err.message : 'Error'));
+    }
+  }
+
+  function downloadKwitansiPDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      kwNotify('Library PDF sedang dimuat, silakan coba beberapa detik lagi.');
+      return;
+    }
+
+    renderKwitansiCanvas();
+    var canvas = kwEl('kwPreviewCanvas');
+    if (!canvas) return;
+
+    try {
+      var jsPDF = window.jspdf.jsPDF;
+      var pdfW = 210;
+      var pdfH = 92.75;
+      var doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: [pdfW, pdfH]
+      });
+
+      var imgData = canvas.toDataURL('image/jpeg', 0.98);
+      doc.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+
+      var fileName = getSafeFileName('pdf');
+      doc.save(fileName);
+      kwNotify('Kuitansi PDF kualitas tinggi berhasil diunduh.');
+    } catch (err) {
+      kwNotify('Gagal mengunduh PDF: ' + (err && err.message ? err.message : 'Error'));
+    }
+  }
+
+  window.openKwitansiModal = function (opts) {
+    opts = opts || {};
+    var year = parseInt(opts.year, 10) || new Date().getFullYear();
+    var month = parseInt(opts.month, 10) || (new Date().getMonth() + 1);
+    var rt = normalizeRTCode(opts.rt);
+    var amount = Number(opts.amount) || 0;
+
+    var yy = String(year).slice(-2).padStart(2, '0');
+    var mm = String(month).padStart(2, '0');
+    var namaBulan = KW_MONTHS[month - 1] || '';
+
+    kwState.year = year;
+    kwState.month = month;
+    kwState.rt = rt;
+    kwState.amount = amount;
+    kwState.nomor = 'PGYTB-' + yy + mm + '-' + rt;
+    kwState.dari = 'Pengurus / Warga ' + rt;
+    kwState.untuk = 'Iuran Air Bulanan Bulan ' + namaBulan + ' ' + year + ' dari ' + rt;
+
+    var parsedTxDate = parseYmdToDate(opts.defaultDateYmd);
+    var activeDate = parsedTxDate || new Date();
+    kwState.selectedDate = activeDate;
+    kwState.viewYear = activeDate.getFullYear();
+    kwState.viewMonth = activeDate.getMonth();
+
+    kwEl('kwModalSubtitle').textContent = rt + ' • Periode ' + namaBulan + ' ' + year + ' • ' + formatRupiahKwitansi(amount);
+    kwEl('kwInputNo').value = kwState.nomor;
+    kwEl('kwInputDari').value = kwState.dari;
+    kwEl('kwInputNominalView').value = formatRupiahKwitansi(amount);
+    kwEl('kwTerbilangPreview').textContent = terbilangRupiah(amount);
+    kwEl('kwInputUntuk').value = kwState.untuk;
+
+    renderSignerDropdown();
+    renderDatePicker();
+    renderKwitansiCanvas();
+
+    var backdrop = kwEl('kwModalBackdrop');
+    var dialog = kwEl('kwModalDialog');
+    var bodyEl = kwEl('kwModalBody');
+    if (!backdrop || !dialog) return;
+
+    var tallIframe = isAutoResizedTallIframe();
+    backdrop.classList.toggle('is-tall-iframe', tallIframe);
+    dialog.style.marginTop = '';
+    dialog.style.marginBottom = '';
+
+    backdrop.classList.add('is-open');
+    backdrop.setAttribute('aria-hidden', 'false');
+    if (bodyEl) bodyEl.scrollTop = 0;
+
+    if (tallIframe) {
+      window.requestAnimationFrame(function () {
+        var docH = Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || 0);
+        var dialogH = dialog.offsetHeight || 560;
+        var anchorY = typeof opts.cellTopInDoc === 'number' && opts.cellTopInDoc > 0 ? opts.cellTopInDoc : 120;
+        var targetTop = Math.max(16, Math.min(anchorY - Math.round(dialogH * 0.25), Math.max(16, docH - dialogH - 16)));
+        dialog.style.marginTop = Math.round(targetTop) + 'px';
+        dialog.style.marginBottom = '24px';
+
+        try {
+          dialog.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {
+        }
+      });
+    } else {
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      if (window.innerWidth > 768) {
+        setTimeout(function () {
+          var dariInput = kwEl('kwInputDari');
+          if (dariInput) {
+            dariInput.focus();
+            dariInput.select();
+          }
+        }, 60);
+      }
+    }
+  };
+
+  function closeKwitansiModal() {
+    closeAllKwPopups();
+    var backdrop = kwEl('kwModalBackdrop');
+    var dialog = kwEl('kwModalDialog');
+    if (backdrop) {
+      backdrop.classList.remove('is-open', 'is-tall-iframe');
+      backdrop.setAttribute('aria-hidden', 'true');
+    }
+    if (dialog) {
+      dialog.style.marginTop = '';
+      dialog.style.marginBottom = '';
+    }
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var backdrop = kwEl('kwModalBackdrop');
+    if (!backdrop) return;
+
+    kwEl('btnKwClose').addEventListener('click', closeKwitansiModal);
+
+    var pointerDownOnBackdrop = false;
+    backdrop.addEventListener('pointerdown', function (e) {
+      pointerDownOnBackdrop = (e.target === backdrop);
+    });
+    backdrop.addEventListener('click', function (e) {
+      if (pointerDownOnBackdrop && e.target === backdrop) {
+        closeKwitansiModal();
+      }
+      pointerDownOnBackdrop = false;
+    });
+
+    kwEl('kwInputNo').addEventListener('input', function (e) {
+      kwState.nomor = e.target.value;
+      renderKwitansiCanvas();
+    });
+    kwEl('kwInputDari').addEventListener('input', function (e) {
+      kwState.dari = e.target.value;
+      renderKwitansiCanvas();
+    });
+    kwEl('kwInputUntuk').addEventListener('input', function (e) {
+      kwState.untuk = e.target.value;
+      renderKwitansiCanvas();
+    });
+
+    var signerWrap = kwEl('kwSignerDropdown');
+    var signerTrig = kwEl('kwSignerTrigger');
+    var signerMenu = kwEl('kwSignerMenu');
+
+    signerTrig.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = !signerWrap.classList.contains('is-open');
+      closeAllKwPopups('kwSignerDropdown');
+      if (willOpen) {
+        signerWrap.classList.add('is-open');
+        signerTrig.setAttribute('aria-expanded', 'true');
+        var rect = signerTrig.getBoundingClientRect();
+        if (window.innerHeight - rect.bottom < 160 && rect.top > 160) {
+          signerWrap.classList.add('open-up');
+        }
+      } else {
+        signerWrap.classList.remove('is-open', 'open-up');
+        signerTrig.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    signerMenu.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-signer]');
+      if (!item) return;
+      e.stopPropagation();
+      kwState.penandaTangan = item.getAttribute('data-signer');
+      renderSignerDropdown();
+      renderKwitansiCanvas();
+      closeAllKwPopups();
+    });
+
+    var dpWrap = kwEl('kwDatePicker');
+    var dpTrig = kwEl('kwDpTrigger');
+    var dpPopover = kwEl('kwDpPopover');
+
+    dpTrig.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = !dpWrap.classList.contains('is-open');
+      closeAllKwPopups('kwDatePicker');
+      if (willOpen) {
+        dpWrap.classList.add('is-open');
+        dpTrig.setAttribute('aria-expanded', 'true');
+        var rect = dpTrig.getBoundingClientRect();
+        if (window.innerHeight - rect.bottom < 310 && rect.top > 310) {
+          dpWrap.classList.add('open-up');
+        }
+      } else {
+        dpWrap.classList.remove('is-open', 'open-up');
+        dpTrig.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    dpPopover.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+
+    kwEl('kwDpPrevMonth').addEventListener('click', function () {
+      kwState.viewMonth--;
+      if (kwState.viewMonth < 0) {
+        kwState.viewMonth = 11;
+        kwState.viewYear--;
+      }
+      renderDatePicker();
+    });
+
+    kwEl('kwDpNextMonth').addEventListener('click', function () {
+      kwState.viewMonth++;
+      if (kwState.viewMonth > 11) {
+        kwState.viewMonth = 0;
+        kwState.viewYear++;
+      }
+      renderDatePicker();
+    });
+
+    var dpMonthWrap = kwEl('kwDpMonthDropdown');
+    var dpMonthTrig = kwEl('kwDpMonthTrigger');
+    var dpMonthMenu = kwEl('kwDpMonthMenu');
+
+    dpMonthTrig.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = !dpMonthWrap.classList.contains('is-open');
+      closeAllKwPopups('kwDpMonthDropdown');
+      dpWrap.classList.add('is-open');
+      if (willOpen) {
+        dpMonthWrap.classList.add('is-open');
+        dpMonthTrig.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    dpMonthMenu.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-dp-month]');
+      if (!item) return;
+      kwState.viewMonth = parseInt(item.getAttribute('data-dp-month'), 10);
+      dpMonthWrap.classList.remove('is-open');
+      renderDatePicker();
+    });
+
+    var dpYearWrap = kwEl('kwDpYearDropdown');
+    var dpYearTrig = kwEl('kwDpYearTrigger');
+    var dpYearMenu = kwEl('kwDpYearMenu');
+
+    dpYearTrig.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = !dpYearWrap.classList.contains('is-open');
+      closeAllKwPopups('kwDpYearDropdown');
+      dpWrap.classList.add('is-open');
+      if (willOpen) {
+        dpYearWrap.classList.add('is-open');
+        dpYearTrig.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    dpYearMenu.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-dp-year]');
+      if (!item) return;
+      kwState.viewYear = parseInt(item.getAttribute('data-dp-year'), 10);
+      dpYearWrap.classList.remove('is-open');
+      renderDatePicker();
+    });
+
+    kwEl('kwDpDaysGrid').addEventListener('click', function (e) {
+      var dayBtn = e.target.closest('[data-dp-day]');
+      if (!dayBtn) return;
+      var dayNum = parseInt(dayBtn.getAttribute('data-dp-day'), 10);
+      var offset = parseInt(dayBtn.getAttribute('data-dp-offset'), 10) || 0;
+      var chosen = new Date(kwState.viewYear, kwState.viewMonth + offset, dayNum);
+      kwState.selectedDate = chosen;
+      kwState.viewYear = chosen.getFullYear();
+      kwState.viewMonth = chosen.getMonth();
+      renderDatePicker();
+      renderKwitansiCanvas();
+      closeAllKwPopups();
+    });
+
+    kwEl('kwDpTodayBtn').addEventListener('click', function () {
+      var now = new Date();
+      kwState.selectedDate = now;
+      kwState.viewYear = now.getFullYear();
+      kwState.viewMonth = now.getMonth();
+      renderDatePicker();
+      renderKwitansiCanvas();
+      closeAllKwPopups();
+    });
+
+    kwEl('btnKwDownloadJpg').addEventListener('click', downloadKwitansiJPG);
+    kwEl('btnKwDownloadPdf').addEventListener('click', downloadKwitansiPDF);
+
+    document.addEventListener('click', function () {
+      closeAllKwPopups();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (document.querySelector('.kw-dropdown.is-open, .kw-datepicker.is-open')) {
+          closeAllKwPopups();
+        } else if (backdrop.classList.contains('is-open')) {
+          closeKwitansiModal();
+        }
+      }
+    });
+  });
+})();
+</script>
