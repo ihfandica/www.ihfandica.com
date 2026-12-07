@@ -449,6 +449,61 @@
     padding: 0;
   }
 
+  .topbar-actions .cselect-trigger,
+  .topbar-actions .btn {
+    height: 40px;
+  }
+
+  #btnRefresh,
+  #btnThemeToggle {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  #btnRefresh:hover:not(:disabled),
+  #btnThemeToggle:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #btnRefresh:active:not(:disabled),
+  #btnThemeToggle:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  #themeIcon,
+  #btnRefresh svg,
+  #btnThemeToggle svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    flex-shrink: 0;
+  }
+
+  #btnRefresh:disabled svg {
+    animation: btnSpin 0.8s linear infinite;
+  }
+
+  @keyframes btnSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   .state-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -1104,14 +1159,26 @@
 
     .topbar-actions {
       width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 40px 40px;
+      gap: 8px;
     }
 
-    .topbar-actions .control-group {
-      flex: 1;
+    .topbar-actions > .control-group,
+    .topbar-actions > .cselect,
+    .topbar-actions > #yearSelect {
+      grid-column: 1 / -1;
+      width: 100%;
     }
 
     .topbar-actions .cselect {
       width: 100%;
+    }
+
+    #btnExportPdf {
+      width: 100%;
+      height: 40px;
+      justify-content: center;
     }
 
     .kpi-grid {
