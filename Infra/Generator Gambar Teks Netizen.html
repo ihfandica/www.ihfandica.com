@@ -1,0 +1,971 @@
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Playfair+Display:ital,wght@0,600;1,400&family=Roboto:wght@400;700&family=Lora:ital,wght@0,400;0,600&family=Bebas+Neue&family=Dancing+Script:wght@700&family=Pacifico&family=Oswald:wght@500;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Arimo:wght@400;700&family=Geist:wght@400;700&family=Yuyu:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<div class="img-gen-wrapper">
+  <div class="img-gen-header">
+    <h2>Generator Gambar Teks Netizen</h2>
+    <p>Buat gambar ucapan, quotes, atau kartu informasi kustom langsung yang serasi dengan gaya Anda.</p>
+  </div>
+
+  <div class="img-gen-body">
+    <div class="img-gen-controls">
+      
+      <div class="img-gen-section">
+        <h3 class="section-title">1. Konten Teks</h3>
+        <div class="control-group">
+          <label>Judul / Penulis (Opsional)</label>
+          <input type="text" id="genTitle" value="Kutipan Hari Ini" placeholder="Contoh: Albert Einstein, Informasi, dll." />
+        </div>
+        <div class="control-group">
+          <label>Teks Utama / Isi</label>
+          <textarea id="genContent" rows="4" placeholder="Tulis kutipan kalimat atau isi konten di sini...">"Satu-satunya cara untuk melakukan pekerjaan besar adalah dengan mencintai apa yang Anda lakukan."</textarea>
+        </div>
+        <div class="control-group">
+          <label>Watermark (Pojok Kanan Bawah)</label>
+          <input type="text" id="genWatermark" value="ihfandica.com" placeholder="Nama website atau brand Anda" />
+        </div>
+      </div>
+
+      <div class="img-gen-section">
+        <h3 class="section-title">2. Dimensi &amp; Layout Kanvas</h3>
+        <div class="control-group">
+          <label>Preset Ukuran Gambar</label>
+          <input type="hidden" id="genPreset" value="square" />
+          <div class="custom-select-wrapper" data-target="genPreset">
+            <div class="custom-select-trigger">
+              <span class="custom-select-label">
+                <i data-lucide="square"></i>
+                <span>Kotak / Instagram Post (1080 x 1080)</span>
+              </span>
+              <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+            </div>
+            <div class="custom-options">
+              <div class="custom-option selected" data-value="square">
+                <span class="option-content">
+                  <i data-lucide="square"></i>
+                  <span>Kotak / Instagram Post (1080 x 1080)</span>
+                </span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="story">
+                <span class="option-content">
+                  <i data-lucide="smartphone"></i>
+                  <span>Story / Reels (1080 x 1920)</span>
+                </span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="landscape">
+                <span class="option-content">
+                  <i data-lucide="monitor"></i>
+                  <span>Lanskap / Banner (1200 x 675)</span>
+                </span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="custom">
+                <span class="option-content">
+                  <i data-lucide="sliders-horizontal"></i>
+                  <span>Ukuran Kustom (Tentukan Sendiri)</span>
+                </span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="control-row" id="customSizeFields" style="display: none;">
+          <div class="control-group">
+            <label>Lebar (Px)</label>
+            <input type="number" id="genWidth" value="1080" min="200" max="3000" />
+          </div>
+          <div class="control-group">
+            <label>Tinggi (Px)</label>
+            <input type="number" id="genHeight" value="1080" min="200" max="3000" />
+          </div>
+        </div>
+      </div>
+
+      <div class="img-gen-section">
+        <h3 class="section-title">3. Tipografi &amp; Warna</h3>
+        <div class="control-group">
+          <label>Pilihan Font Utama</label>
+          <input type="hidden" id="genFontFamily" value="Poppins" />
+          <div class="custom-select-wrapper" data-target="genFontFamily">
+            <div class="custom-select-trigger">
+              <span class="custom-select-label">
+                <span style="font-family: 'Poppins', sans-serif;">Poppins (Modern Headings)</span>
+              </span>
+              <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+            </div>
+            <div class="custom-options">
+              <div class="custom-option selected" data-value="Poppins">
+                <span class="option-content"><span style="font-family: 'Poppins', sans-serif;">Poppins (Modern Headings)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Inter">
+                <span class="option-content"><span style="font-family: 'Inter', sans-serif;">Inter (Clean Body Text)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Fira Code">
+                <span class="option-content"><span style="font-family: 'Fira Code', monospace;">Fira Code (Monospace/Script)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Geist">
+                <span class="option-content"><span style="font-family: 'Geist', sans-serif;">Geist (Modern Geometric)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Yuyu">
+                <span class="option-content"><span style="font-family: 'Yuyu', sans-serif;">Yuyu (Playful/Display)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Montserrat">
+                <span class="option-content"><span style="font-family: 'Montserrat', sans-serif;">Montserrat (Modern Sans)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Arimo">
+                <span class="option-content"><span style="font-family: 'Arimo', sans-serif;">Arimo (Clean Sans)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Hangyaboly">
+                <span class="option-content"><span style="font-family: 'Hangyaboly', sans-serif;">Hangyaboly (Kustom Unik)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Luckyfield">
+                <span class="option-content"><span style="font-family: 'Luckyfield', serif;">Luckyfield (Kustom Serif)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Pompiere">
+                <span class="option-content"><span style="font-family: 'Pompiere', cursive;">Pompiere (Kustom Cursive)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Playfair Display">
+                <span class="option-content"><span style="font-family: 'Playfair Display', serif;">Playfair Display (Elegant Serif)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Caveat">
+                <span class="option-content"><span style="font-family: 'Caveat', cursive;">Caveat (Estetik Tulisan Tangan)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Roboto">
+                <span class="option-content"><span style="font-family: 'Roboto', sans-serif;">Roboto (Sederhana &amp; Minimalis)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Lora">
+                <span class="option-content"><span style="font-family: 'Lora', serif;">Lora (Serif Buku Cerita / Kalem)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Merriweather">
+                <span class="option-content"><span style="font-family: 'Merriweather', serif;">Merriweather (Serif Tebal Editorial)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Oswald">
+                <span class="option-content"><span style="font-family: 'Oswald', sans-serif;">Oswald (Tegas &amp; Rapat Tinggi)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Bebas Neue">
+                <span class="option-content"><span style="font-family: 'Bebas Neue', sans-serif;">Bebas Neue (Font Poster Bold)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Dancing Script">
+                <span class="option-content"><span style="font-family: 'Dancing Script', cursive;">Dancing Script (Cursive Kasual)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+              <div class="custom-option" data-value="Pacifico">
+                <span class="option-content"><span style="font-family: 'Pacifico', cursive;">Pacifico (Retro Brush Cursive)</span></span>
+                <i data-lucide="check" class="custom-check-icon"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="control-group">
+            <label>Ukuran Font Maksimal</label>
+            <input type="range" id="genFontSize" min="20" max="120" value="48" />
+            <span id="fontSizeVal" class="range-val">48px</span>
+          </div>
+          <div class="control-group">
+            <label>Perataan Teks</label>
+            <input type="hidden" id="genAlign" value="center" />
+            <div class="custom-select-wrapper" data-target="genAlign">
+              <div class="custom-select-trigger">
+                <span class="custom-select-label">
+                  <i data-lucide="align-center"></i>
+                  <span>Rata Tengah (Center)</span>
+                </span>
+                <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+              </div>
+              <div class="custom-options">
+                <div class="custom-option selected" data-value="center">
+                  <span class="option-content">
+                    <i data-lucide="align-center"></i>
+                    <span>Rata Tengah (Center)</span>
+                  </span>
+                  <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="left">
+                  <span class="option-content">
+                    <i data-lucide="align-left"></i>
+                    <span>Rata Kiri (Left)</span>
+                  </span>
+                  <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="right">
+                  <span class="option-content">
+                    <i data-lucide="align-right"></i>
+                    <span>Rata Kanan (Right)</span>
+                  </span>
+                  <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="justify">
+                  <span class="option-content">
+                    <i data-lucide="align-justify"></i>
+                    <span>Rata Kanan Kiri (Justify)</span>
+                  </span>
+                  <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="control-group">
+            <label>Warna Background</label>
+            <div class="color-picker-wrapper">
+              <input type="color" id="genBgColor" value="#8875F5" />
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Warna Teks</label>
+            <div class="color-picker-wrapper">
+              <input type="color" id="genTextColor" value="#ffffff" />
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Warna Watermark</label>
+            <div class="color-picker-wrapper">
+              <input type="color" id="genWmColor" value="#ffffff" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-gen-section download-section">
+        <h3 class="section-title">4. Unduh Hasil Gambar</h3>
+        <div class="download-buttons">
+          <button type="button" class="btn-download btn-webp" data-format="webp">
+            <i data-lucide="download"></i>
+            <span>Download WEBP</span>
+          </button>
+          <button type="button" class="btn-download btn-png" data-format="png">
+            <i data-lucide="download"></i>
+            <span>Download PNG</span>
+          </button>
+          <button type="button" class="btn-download btn-jpg" data-format="jpeg">
+            <i data-lucide="download"></i>
+            <span>Download JPG</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="img-gen-preview-pane">
+      <div class="preview-sticky-box">
+        <span class="preview-label">Live Preview</span>
+        <div class="canvas-scroll-container">
+          <canvas id="imageCanvas"></canvas>
+        </div>
+        <p class="preview-note">Sistem otomatis menyusutkan ukuran font jika teks terlalu panjang agar tidak keluar area kanvas.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.img-gen-wrapper {
+  margin: 20px 0;
+  font-family: var(--fontBody);
+  color: var(--themeC);
+}
+.img-gen-header {
+  margin-bottom: 25px;
+  padding-bottom: 15px;
+  border-bottom: var(--contentBd-line) solid var(--themeBd-color);
+}
+.img-gen-header h2 {
+  font-family: var(--fontHead);
+  font-size: var(--head-H2);
+  font-weight: 600;
+  color: var(--themeC);
+  margin: 0 0 8px 0;
+}
+.img-gen-header p {
+  font-size: 0.95rem;
+  opacity: 0.8;
+  margin: 0;
+}
+.img-gen-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+.img-gen-controls {
+  flex: 1 1 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.img-gen-preview-pane {
+  flex: 1 1 400px;
+  min-width: 320px;
+}
+.preview-sticky-box {
+  position: sticky;
+  top: calc(var(--headerHeight) + 20px);
+  background-color: var(--themeBg-alt);
+  border: var(--contentBd-line) solid var(--themeBd-color);
+  border-radius: var(--contentBd-radiusA);
+  padding: 20px;
+  text-align: center;
+  max-height: calc(100vh - var(--headerHeight) - 40px);
+  overflow-y: auto;
+}
+.preview-label {
+  display: block;
+  font-weight: 600;
+  font-family: var(--fontHead);
+  margin-bottom: 15px;
+  text-align: left;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.7;
+}
+.canvas-scroll-container {
+  width: fit-content; 
+  max-width: 100%;
+  margin: 0 auto; 
+  border-radius: var(--inputBd-radius);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  background: #e4e3e1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px; 
+  box-sizing: border-box;
+  transition: width 0.3s ease, height 0.3s ease, aspect-ratio 0.3s ease; 
+}
+#imageCanvas {
+  max-width: 100%;
+  max-height: calc(50vh - 24px); 
+  width: auto;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
+}
+.preview-note {
+  font-size: 0.8rem;
+  margin-top: 12px;
+  margin-bottom: 0;
+  opacity: 0.6;
+  font-style: italic;
+}
+.img-gen-section {
+  background: var(--themeBg);
+  border: var(--contentBd-line) solid var(--themeBd-color);
+  border-radius: var(--contentBd-radiusA);
+  padding: 20px;
+}
+.section-title {
+  font-family: var(--fontHead);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 15px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--themeBd-color);
+}
+.control-group {
+  margin-bottom: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.control-group:last-child {
+  margin-bottom: 0;
+}
+.control-row {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+.control-row:last-child {
+  margin-bottom: 0;
+}
+.control-row .control-group {
+  flex: 1;
+  margin-bottom: 0;
+}
+.img-gen-controls label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.img-gen-controls input[type="text"],
+.img-gen-controls input[type="number"],
+.img-gen-controls textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: var(--inputBd-line) solid var(--inputBd-color);
+  border-radius: var(--inputBd-radius);
+  background-color: var(--themeBg);
+  color: var(--themeC);
+  font: 0.95rem/1.5 var(--fontBody);
+  transition: border-color var(--tDuration), box-shadow var(--tDuration);
+  box-sizing: border-box;
+}
+.img-gen-controls input:focus,
+.img-gen-controls textarea:focus {
+  border-color: var(--themeLink);
+  box-shadow: 0 0 0 .5px var(--themeLink) inset;
+  outline: none;
+}
+.custom-select-wrapper {
+  position: relative;
+  user-select: none;
+  width: 100%;
+  font-family: var(--fontBody);
+}
+.custom-select-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--themeC);
+  background-color: var(--themeBg);
+  border: var(--inputBd-line) solid var(--inputBd-color);
+  border-radius: var(--inputBd-radius);
+  cursor: pointer;
+  transition: border-color var(--tDuration), box-shadow var(--tDuration);
+  box-sizing: border-box;
+}
+.custom-select-trigger:hover {
+  border-color: var(--themeLink);
+}
+.custom-select-wrapper.open .custom-select-trigger {
+  border-color: var(--themeLink);
+  box-shadow: 0 0 0 .5px var(--themeLink) inset;
+}
+.custom-select-label,
+.option-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.custom-select-label svg,
+.option-content svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--themeLink);
+}
+.custom-select-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.custom-select-wrapper.open .custom-select-arrow {
+  transform: rotate(180deg);
+}
+.custom-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  background-color: var(--themeBg);
+  border: var(--inputBd-line) solid var(--inputBd-color);
+  border-radius: var(--inputBd-radius);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.custom-select-wrapper.open .custom-options {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.custom-option {
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  color: var(--themeC);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.custom-option:hover {
+  background-color: var(--themeBg-alt);
+}
+.custom-option.selected {
+  font-weight: 600;
+  color: var(--themeLink);
+  background-color: rgba(136, 117, 245, 0.08);
+}
+.custom-check-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.custom-option.selected .custom-check-icon {
+  opacity: 1;
+}
+.range-val {
+  font-size: 0.8rem;
+  font-weight: 600;
+  align-self: flex-end;
+  color: var(--themeLink);
+}
+.color-picker-wrapper {
+  height: 42px;
+  border: var(--inputBd-line) solid var(--inputBd-color);
+  border-radius: var(--inputBd-radius);
+  overflow: hidden;
+  position: relative;
+}
+.color-picker-wrapper input[type="color"] {
+  border: none;
+  background: none;
+  width: 120%;
+  height: 120%;
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  cursor: pointer;
+}
+.download-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.btn-download {
+  flex: 1;
+  min-width: 120px;
+  border: none;
+  padding: 12px 16px;
+  font-family: var(--fontHead);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #ffffff !important;
+  border-radius: var(--buttonBd-radius);
+  cursor: pointer;
+  transition: background-color var(--tDuration) ease, opacity var(--tDuration);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-download svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.btn-webp { background-color: var(--themeLink); }
+.btn-png { background-color: #2da44e; }
+.btn-jpg { background-color: #e03b3b; }
+.btn-download:hover {
+  opacity: 0.9;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+@media (max-width: 768px) {
+  .control-row {
+    flex-direction: column;
+    gap: 15px;
+  }
+  .download-buttons {
+    flex-direction: column;
+  }
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (window.lucide) {
+    lucide.createIcons();
+  }
+
+  const customSelects = document.querySelectorAll(".custom-select-wrapper");
+
+  customSelects.forEach(wrapper => {
+    const trigger = wrapper.querySelector(".custom-select-trigger");
+    const label = wrapper.querySelector(".custom-select-label");
+    const options = wrapper.querySelectorAll(".custom-option");
+    const hiddenInput = document.getElementById(wrapper.dataset.target);
+
+    trigger.addEventListener("click", function(e) {
+      e.stopPropagation();
+      customSelects.forEach(other => {
+        if (other !== wrapper) other.classList.remove("open");
+      });
+      wrapper.classList.toggle("open");
+    });
+
+    options.forEach(option => {
+      option.addEventListener("click", function(e) {
+        e.stopPropagation();
+        options.forEach(opt => opt.classList.remove("selected"));
+        this.classList.add("selected");
+        const content = this.querySelector(".option-content");
+        label.innerHTML = content ? content.innerHTML : this.innerHTML;
+        hiddenInput.value = this.dataset.value;
+        hiddenInput.dispatchEvent(new Event("change"));
+        wrapper.classList.remove("open");
+      });
+    });
+  });
+
+  document.addEventListener("click", function() {
+    customSelects.forEach(wrapper => wrapper.classList.remove("open"));
+  });
+
+  function syncCustomSelects() {
+    customSelects.forEach(wrapper => {
+      const hiddenInput = document.getElementById(wrapper.dataset.target);
+      const label = wrapper.querySelector(".custom-select-label");
+      const options = wrapper.querySelectorAll(".custom-option");
+      const currentValue = hiddenInput.value;
+
+      options.forEach(opt => {
+        if (opt.dataset.value === currentValue) {
+          opt.classList.add("selected");
+          const content = opt.querySelector(".option-content");
+          label.innerHTML = content ? content.innerHTML : opt.innerHTML;
+        } else {
+          opt.classList.remove("selected");
+        }
+      });
+    });
+  }
+
+  const canvas = document.getElementById("imageCanvas");
+  const ctx = canvas.getContext("2d");
+  const genTitle = document.getElementById("genTitle");
+  const genContent = document.getElementById("genContent");
+  const genWatermark = document.getElementById("genWatermark");
+  const genPreset = document.getElementById("genPreset");
+  const customSizeFields = document.getElementById("customSizeFields");
+  const genWidth = document.getElementById("genWidth");
+  const genHeight = document.getElementById("genHeight");
+  const genFontFamily = document.getElementById("genFontFamily");
+  const genFontSize = document.getElementById("genFontSize");
+  const fontSizeVal = document.getElementById("fontSizeVal");
+  const genAlign = document.getElementById("genAlign");
+  const genBgColor = document.getElementById("genBgColor");
+  const genTextColor = document.getElementById("genTextColor");
+  const genWmColor = document.getElementById("genWmColor");
+  const downloadButtons = document.querySelectorAll(".btn-download");
+
+  const CACHE_KEY = "netizen_builder_config";
+  
+  function saveSettingsToCache() {
+    try {
+      const configData = {
+        preset: genPreset.value,
+        width: genWidth.value,
+        height: genHeight.value,
+        fontFamily: genFontFamily.value,
+        fontSize: genFontSize.value,
+        align: genAlign.value,
+        bgColor: genBgColor.value,
+        textColor: genTextColor.value,
+        wmColor: genWmColor.value
+      };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(configData));
+    } catch (e) {
+      console.warn("Gagal menyimpan ke localStorage:", e);
+    }
+  }
+  
+  function loadSettingsFromCache() {
+    try {
+      const savedConfig = localStorage.getItem(CACHE_KEY);
+      if (savedConfig) {
+        const config = JSON.parse(savedConfig);
+        if (config.preset) genPreset.value = config.preset;
+        if (config.width) genWidth.value = config.width;
+        if (config.height) genHeight.value = config.height;
+        if (config.fontFamily) genFontFamily.value = config.fontFamily;
+        if (config.fontSize) {
+          genFontSize.value = config.fontSize;
+          fontSizeVal.innerText = config.fontSize + "px";
+        }
+        if (config.align) genAlign.value = config.align;
+        if (config.bgColor) genBgColor.value = config.bgColor;
+        if (config.textColor) genTextColor.value = config.textColor;
+        if (config.wmColor) genWmColor.value = config.wmColor;
+      }
+      syncCustomSelects();
+    } catch (e) {
+      console.warn("Gagal memuat dari localStorage:", e);
+    }
+  }
+  
+  loadSettingsFromCache();
+  updateCanvasSize();
+  
+  const instantInputs = [genTitle, genContent, genWatermark, genFontSize, genBgColor, genTextColor, genWmColor, genWidth, genHeight];
+  instantInputs.forEach(input => {
+    input.addEventListener("input", function() {
+      if (input.id === "genFontSize") {
+        fontSizeVal.innerText = genFontSize.value + "px";
+      }
+      
+      if (input.id !== "genTitle" && input.id !== "genContent" && input.id !== "genWatermark") {
+        saveSettingsToCache();
+      }
+      
+      drawEverything();
+    });
+  });
+  
+  const dropdownInputs = [genFontFamily, genAlign];
+  dropdownInputs.forEach(select => {
+    select.addEventListener("change", function() {
+      saveSettingsToCache();
+      
+      if (select.id === "genFontFamily" && document.fonts) {
+        const fontCheck = "400 " + genFontSize.value + "px " + genFontFamily.value;
+        document.fonts.load(fontCheck).then(function() {
+          drawEverything();
+        }).catch(function() {
+          drawEverything();
+        });
+      } else {
+        drawEverything();
+      }
+    });
+  });
+  
+  genPreset.addEventListener("change", function() {
+    saveSettingsToCache();
+    updateCanvasSize();
+  });
+
+  function updateCanvasSize() {
+    const val = genPreset.value;
+    if (val === "square") {
+      canvas.width = 1080;
+      canvas.height = 1080;
+      customSizeFields.style.display = "none";
+    } else if (val === "story") {
+      canvas.width = 1080;
+      canvas.height = 1920;
+      customSizeFields.style.display = "none";
+    } else if (val === "landscape") {
+      canvas.width = 1200;
+      canvas.height = 675;
+      customSizeFields.style.display = "none";
+    } else if (val === "custom") {
+      canvas.width = parseInt(genWidth.value) || 1080;
+      canvas.height = parseInt(genHeight.value) || 1080;
+      customSizeFields.style.display = "flex";
+    }
+    drawEverything();
+  }
+
+  function drawEverything() {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.fillStyle = genBgColor.value;
+    ctx.fillRect(0, 0, w, h);
+
+    const padding = w * 0.08; 
+    const maxWidth = w - (padding * 2);
+    const alignment = genAlign.value;
+    const activeFont = genFontFamily.value;
+    
+    let sizeBase = parseInt(genFontSize.value);
+
+    let lines = [];
+    let lineHeight = 0;
+    let totalTextHeight = 0;
+    let titleOffset = 0;
+    
+    let maxContentHeight = h - (padding * 2);
+    if (genWatermark.value.trim() !== "") {
+      maxContentHeight -= Math.max(16, Math.round(w * 0.022)) * 1.8;
+    }
+
+    while (sizeBase > 14) {
+      titleOffset = (genTitle.value.trim() !== "") ? (sizeBase * 1.1) : 0;
+      
+      ctx.font = "400 " + sizeBase + "px " + activeFont + ", sans-serif";
+      lines = wrapText(ctx, genContent.value, maxWidth);
+      lineHeight = sizeBase * 1.4;
+      totalTextHeight = lines.length * lineHeight;
+
+      if (totalTextHeight + titleOffset <= maxContentHeight) {
+        break;
+      }
+      sizeBase -= 1;
+    }
+
+    if (genTitle.value.trim() !== "") {
+      ctx.fillStyle = genTextColor.value;
+      ctx.globalAlpha = 0.75; 
+      ctx.font = "600 " + Math.round(sizeBase * 0.55) + "px " + activeFont + ", sans-serif";
+      
+      let titleAlign = (alignment === "justify") ? "left" : alignment;
+      ctx.textAlign = titleAlign;
+      
+      let tx = padding;
+      if (titleAlign === "center") tx = w / 2;
+      if (titleAlign === "right") tx = w - padding;
+
+      ctx.fillText(genTitle.value.trim().toUpperCase(), tx, padding + (sizeBase * 0.4));
+      ctx.globalAlpha = 1.0; 
+    }
+
+    ctx.font = "400 " + sizeBase + "px " + activeFont + ", sans-serif";
+    let startY = (h / 2) - (totalTextHeight / 2) + (sizeBase / 2) + (titleOffset / 2);
+    
+    if (startY < padding + titleOffset + 40) {
+      startY = padding + titleOffset + sizeBase;
+    }
+
+    lines.forEach((lineObj, index) => {
+      let currentY = startY + (index * lineHeight);
+
+      if (alignment === "justify" && !lineObj.isLastLineOfParagraph) {
+        let words = lineObj.text.split(" ");
+        if (words.length > 1) {
+          let totalWordsWidth = 0;
+          words.forEach(word => {
+            totalWordsWidth += ctx.measureText(word).width;
+          });
+
+          let remainingSpace = maxWidth - totalWordsWidth;
+          let spaceWidth = remainingSpace / (words.length - 1);
+
+          let startX = padding;
+          ctx.textAlign = "left";
+          
+          words.forEach(word => {
+            ctx.fillStyle = genTextColor.value;
+            ctx.fillText(word, startX, currentY);
+            startX += ctx.measureText(word).width + spaceWidth;
+          });
+        } else {
+          ctx.textAlign = "left";
+          ctx.fillStyle = genTextColor.value;
+          ctx.fillText(lineObj.text, padding, currentY);
+        }
+      } else {
+        let actualAlign = (alignment === "justify") ? "left" : alignment;
+        ctx.textAlign = actualAlign;
+        ctx.fillStyle = genTextColor.value;
+
+        let lx = padding;
+        if (actualAlign === "center") lx = w / 2;
+        if (actualAlign === "right") lx = w - padding;
+
+        ctx.fillText(lineObj.text, lx, currentY);
+      }
+    });
+
+    if (genWatermark.value.trim() !== "") {
+      ctx.fillStyle = genWmColor.value;
+      ctx.globalAlpha = 0.5; 
+      ctx.font = "700 " + Math.max(16, Math.round(w * 0.022)) + "px 'Inter', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(genWatermark.value.trim(), w - padding, h - padding);
+      ctx.globalAlpha = 1.0; 
+    }
+  }
+
+  function wrapText(context, text, maxWidth) {
+    const paragraphs = text.split("\n");
+    let allLines = [];
+
+    paragraphs.forEach(p => {
+      let words = p.split(" ");
+      let currentLine = "";
+      let paragraphLines = [];
+
+      for (let n = 0; n < words.length; n++) {
+        let testLine = currentLine + words[n] + " ";
+        let metrics = context.measureText(testLine);
+        let testWidth = metrics.width;
+        
+        if (testWidth > maxWidth && n > 0) {
+          paragraphLines.push(currentLine.trim());
+          currentLine = words[n] + " ";
+        } else {
+          currentLine = testLine;
+        }
+      }
+      paragraphLines.push(currentLine.trim());
+      paragraphLines = paragraphLines.filter(line => line !== "");
+      paragraphLines.forEach((lineText, idx) => {
+        allLines.push({
+          text: lineText,
+          isLastLineOfParagraph: (idx === paragraphLines.length - 1)
+        });
+      });
+    });
+    return allLines;
+  }
+  
+  downloadButtons.forEach(btn => {
+    btn.addEventListener("click", function() {
+      const format = btn.getAttribute("data-format");
+      let mimeType = "image/png";
+      let extension = ".png";
+
+      if (format === "webp") {
+        mimeType = "image/webp";
+        extension = ".webp";
+      } else if (format === "jpeg") {
+        mimeType = "image/jpeg";
+        extension = ".jpg";
+      }
+
+      let filename = "digital-card-" + Date.now() + extension;
+      if (genTitle.value.trim() !== "") {
+        filename = genTitle.value.trim().toLowerCase().replace(/[^a-z0-9]/g, "-") + extension;
+      }
+
+      const imageURL = canvas.toDataURL(mimeType, 0.92);
+      const dlLink = document.createElement("a");
+      dlLink.download = filename;
+      dlLink.href = imageURL;
+      document.body.appendChild(dlLink);
+      dlLink.click();
+      document.body.removeChild(dlLink);
+    });
+  });
+
+  if (document.fonts) {
+    const startupFontCheck = "400 " + genFontSize.value + "px " + genFontFamily.value;
+    document.fonts.load(startupFontCheck).then(function() {
+      drawEverything();
+    }).catch(function() {
+      drawEverything();
+    });
+  } else {
+    setTimeout(drawEverything, 500);
+  }
+});
+</script>
