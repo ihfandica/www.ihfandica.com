@@ -1,0 +1,460 @@
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+.custom-select-wrapper {
+    position: relative;
+    user-select: none;
+    font-family: var(--fontBody);
+    transition: opacity 0.2s ease;
+}
+
+.custom-select-wrapper.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.custom-select-trigger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    color: var(--inputC, #333);
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.custom-select-trigger:hover {
+    border-color: var(--themeLink, #2980b9);
+}
+
+.custom-select-wrapper.open .custom-select-trigger {
+    border-color: var(--themeLink, #2980b9);
+    box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.15);
+}
+
+.custom-select-label,
+.option-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.custom-select-arrow {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.custom-select-wrapper.open .custom-select-arrow {
+    transform: rotate(180deg);
+}
+
+.custom-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 100%;
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    z-index: 999;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+}
+
+.custom-select-wrapper.open .custom-options {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.custom-option {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: var(--inputC, #333);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.custom-option:hover {
+    background-color: var(--contentBg-alt, rgba(0, 0, 0, 0.04));
+}
+
+.custom-option.selected {
+    font-weight: 600;
+    color: var(--themeLink, #2980b9);
+    background-color: rgba(41, 128, 185, 0.08);
+}
+
+.custom-check-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.custom-option.selected .custom-check-icon {
+    opacity: 1;
+}
+
+@keyframes loading {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+</style>
+
+<div class="smart-compressor-container" style="font-family: var(--fontBody);">
+    
+    <div class="box-nw info">
+        Kompresor Gambar Cerdas. Mengecilkan ukuran file gambar (JPG, PNG, WEBP) tanpa kehilangan kualitas secara signifikan. Format PNG akan tetap transparan!
+    </div>
+
+    <div style="margin-bottom: 20px; padding: 15px; border: 1px solid var(--contentBd-color); border-radius: var(--contentBd-radiusA); background: var(--contentBg-alt);">
+        <label style="display: block; margin-bottom: 12px; font-weight: 600; font-size: 1rem;">Metode Target Ukuran</label>
+        
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="radio" name="size-mode" id="mode-preset" value="preset" checked style="cursor: pointer; width: 18px; height: 18px; accent-color: var(--themeLink);">
+            <label for="mode-preset" style="cursor: pointer; font-weight: 600;">Pilih Preset:</label>
+            <input type="hidden" id="size-target-select" value="0.5">
+            <div class="custom-select-wrapper" id="wrapper-size-target" data-target="size-target-select" style="flex: 1; min-width: 200px;">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">
+                        <span>Seimbang (~500 KB)</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option" data-value="1">
+                        <span class="option-content"><span>Kualitas Tinggi (~1 MB)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option selected" data-value="0.5">
+                        <span class="option-content"><span>Seimbang (~500 KB)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option" data-value="0.2">
+                        <span class="option-content"><span>Ukuran Kecil (~200 KB)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option" data-value="0.05">
+                        <span class="option-content"><span>Sangat Kecil (~50 KB)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <input type="radio" name="size-mode" id="mode-manual" value="manual" style="cursor: pointer; width: 18px; height: 18px; accent-color: var(--themeLink);">
+            <label for="mode-manual" style="cursor: pointer; font-weight: 600;">Input Manual:</label>
+            <input type="number" id="manual-size-input" placeholder="Misal: 300" disabled style="flex: 1; min-width: 100px; padding: 10px; border: 1px solid var(--inputBd-color); border-radius: var(--inputBd-radius); background: var(--inputBg); color: var(--inputC); font-family: var(--fontBody); outline: none;">
+            <input type="hidden" id="manual-unit-select" value="KB">
+            <div class="custom-select-wrapper disabled" id="wrapper-manual-unit" data-target="manual-unit-select" style="min-width: 90px;">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">
+                        <span>KB</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option selected" data-value="KB">
+                        <span class="option-content"><span>KB</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option" data-value="MB">
+                        <span class="option-content"><span>MB</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sc-controls" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+        <label for="image-upload" class="button" style="cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 0; background: var(--themeLink); color: #fff;">
+            <i data-lucide="upload" style="width: 18px; height: 18px;"></i>
+            Pilih Gambar
+        </label>
+        <input type="file" id="image-upload" accept="image/jpeg, image/png, image/webp" multiple style="display: none;">
+        
+        <button id="process-btn" class="button" style="cursor: pointer; margin: 0; display: none; background: #27ae60;">Mulai Kompresi</button>
+        <button id="download-zip-btn" class="button" style="cursor: pointer; margin: 0; display: none; background: #2980b9;">Unduh Semua (ZIP)</button>
+        <button id="reset-btn" class="button ln" style="cursor: pointer; margin: 0; display: none;">Ulangi</button>
+    </div>
+
+    <div id="status-area" style="padding: 15px; border: 1px dashed var(--contentBd-color); border-radius: var(--contentBd-radiusA); background-color: var(--contentBg-alt); min-height: 100px;">
+        <div id="status-text" style="opacity: 0.7; text-align: center; margin-top: 30px;">Silakan pilih gambar terlebih dahulu.</div>
+        <ul id="file-list" style="list-style: none; padding: 0; margin: 0;"></ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    const customSelects = document.querySelectorAll('.custom-select-wrapper');
+
+    customSelects.forEach(wrapper => {
+        const trigger = wrapper.querySelector('.custom-select-trigger');
+        const label = wrapper.querySelector('.custom-select-label');
+        const options = wrapper.querySelectorAll('.custom-option');
+        const hiddenInput = document.getElementById(wrapper.dataset.target);
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (wrapper.classList.contains('disabled')) return;
+            customSelects.forEach(other => {
+                if (other !== wrapper) other.classList.remove('open');
+            });
+            wrapper.classList.toggle('open');
+        });
+
+        options.forEach(option => {
+            option.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (wrapper.classList.contains('disabled')) return;
+                options.forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                const content = this.querySelector('.option-content');
+                label.innerHTML = content ? content.innerHTML : this.innerHTML;
+                hiddenInput.value = this.dataset.value;
+                hiddenInput.dispatchEvent(new Event('change'));
+                wrapper.classList.remove('open');
+            });
+        });
+    });
+
+    document.addEventListener('click', function() {
+        customSelects.forEach(wrapper => wrapper.classList.remove('open'));
+    });
+
+    const imageUpload = document.getElementById('image-upload');
+    const processBtn = document.getElementById('process-btn');
+    const downloadZipBtn = document.getElementById('download-zip-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const statusText = document.getElementById('status-text');
+    const fileList = document.getElementById('file-list');
+
+    const modePreset = document.getElementById('mode-preset');
+    const modeManual = document.getElementById('mode-manual');
+    const sizeTargetSelect = document.getElementById('size-target-select');
+    const wrapperSizeTarget = document.getElementById('wrapper-size-target');
+    const manualSizeInput = document.getElementById('manual-size-input');
+    const manualUnitSelect = document.getElementById('manual-unit-select');
+    const wrapperManualUnit = document.getElementById('wrapper-manual-unit');
+
+    let selectedFiles = [];
+    let compressedFiles = []; 
+
+    function updateMode() {
+        if (modePreset.checked) {
+            wrapperSizeTarget.classList.remove('disabled');
+            manualSizeInput.disabled = true;
+            manualSizeInput.style.opacity = "0.5";
+            wrapperManualUnit.classList.add('disabled');
+            wrapperManualUnit.classList.remove('open');
+        } else {
+            wrapperSizeTarget.classList.add('disabled');
+            wrapperSizeTarget.classList.remove('open');
+            manualSizeInput.disabled = false;
+            manualSizeInput.style.opacity = "1";
+            wrapperManualUnit.classList.remove('disabled');
+            manualSizeInput.focus();
+        }
+    }
+
+    modePreset.addEventListener('change', updateMode);
+    modeManual.addEventListener('change', updateMode);
+    updateMode();
+
+    function formatBytes(bytes, decimals = 2) {
+        if (!+bytes) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    }
+
+    imageUpload.addEventListener('change', function(event) {
+        selectedFiles = Array.from(event.target.files);
+        if (selectedFiles.length === 0) return;
+
+        fileList.innerHTML = '';
+        statusText.style.display = 'none';
+        compressedFiles = [];
+        
+        processBtn.disabled = false;
+        processBtn.innerText = "Mulai Kompresi";
+        
+        selectedFiles.forEach((file, index) => {
+            const li = document.createElement('li');
+            li.id = `file-item-${index}`;
+            li.style = "padding: 15px; border-bottom: 1px solid var(--contentBd-color); display: flex; flex-direction: column; gap: 8px;";
+            
+            li.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 600;">
+                    <span style="display: inline-flex; align-items: center; gap: 8px; word-break: break-all; padding-right: 15px;">
+                        <i data-lucide="image" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                        <span>${file.name}</span>
+                    </span>
+                    <span id="status-${index}" style="font-size:0.85rem; padding: 3px 8px; background: var(--inputBg); border-radius: 4px; flex-shrink: 0;">Menunggu...</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; opacity: 0.8;">
+                    <span>Asli: <b>${formatBytes(file.size)}</b></span>
+                    <span id="result-size-${index}">Baru: -</span>
+                </div>
+                <div id="progress-bar-${index}" style="width: 100%; height: 4px; background: var(--inputBd-color); border-radius: 2px; overflow: hidden; display: none;">
+                    <div style="width: 100%; height: 100%; background: var(--themeLink); animation: loading 1.5s infinite linear;"></div>
+                </div>
+            `;
+            fileList.appendChild(li);
+        });
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        processBtn.style.display = 'inline-flex';
+        resetBtn.style.display = 'inline-flex';
+        downloadZipBtn.style.display = 'none';
+    });
+
+    processBtn.addEventListener('click', async function() {
+        if (selectedFiles.length === 0) return;
+
+        let maxSizeMB = 0.5;
+
+        if (modePreset.checked) {
+            maxSizeMB = parseFloat(sizeTargetSelect.value);
+        } else {
+            const manualValue = parseFloat(manualSizeInput.value);
+            if (!manualValue || manualValue <= 0) {
+                alert("Harap masukkan angka target ukuran manual yang valid!");
+                manualSizeInput.focus();
+                return;
+            }
+
+            if (manualUnitSelect.value === 'KB') {
+                maxSizeMB = manualValue / 1024;
+            } else {
+                maxSizeMB = manualValue;
+            }
+        }
+
+        processBtn.innerText = "Sedang Mengompres...";
+        processBtn.disabled = true; 
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const originalFile = selectedFiles[i];
+            const statusBadge = document.getElementById(`status-${i}`);
+            const resultSizeText = document.getElementById(`result-size-${i}`);
+            const progressBar = document.getElementById(`progress-bar-${i}`);
+
+            statusBadge.innerText = "Memproses...";
+            statusBadge.style.color = "#e67e22";
+            progressBar.style.display = "block";
+
+            const options = {
+                maxSizeMB: maxSizeMB,          
+                maxWidthOrHeight: 1920,        
+                useWebWorker: true,            
+                fileType: originalFile.type    
+            };
+
+            try {
+                const compressedFile = await imageCompression(originalFile, options);
+                
+                const savedBytes = originalFile.size - compressedFile.size;
+                const savedPercent = originalFile.size > 0 ? Math.round((savedBytes / originalFile.size) * 100) : 0;
+
+                progressBar.style.display = "none";
+                
+                if (savedPercent > 0) {
+                    statusBadge.innerHTML = `Selesai (Hemat ${savedPercent}%)`;
+                    statusBadge.style.color = "#27ae60";
+                    statusBadge.style.background = "rgba(39, 174, 96, 0.1)";
+                } else {
+                    statusBadge.innerHTML = `Sudah Optimal`;
+                    statusBadge.style.color = "var(--themeLink)";
+                }
+
+                resultSizeText.innerHTML = `Baru: <b style="color:#27ae60;">${formatBytes(compressedFile.size)}</b>`;
+                
+                compressedFiles.push({
+                    name: `Kompres_${originalFile.name}`,
+                    blob: compressedFile
+                });
+
+            } catch (error) {
+                console.error(error);
+                progressBar.style.display = "none";
+                statusBadge.innerText = "Gagal!";
+                statusBadge.style.color = "#e74c3c";
+            }
+        }
+
+        processBtn.innerText = "Selesai";
+        processBtn.style.display = 'none';
+        
+        if (compressedFiles.length > 0) {
+            downloadZipBtn.style.display = 'inline-flex';
+        }
+    });
+
+    downloadZipBtn.addEventListener('click', function() {
+        downloadZipBtn.innerText = "Menyiapkan ZIP...";
+        
+        const zip = new JSZip();
+        compressedFiles.forEach(item => {
+            zip.file(item.name, item.blob);
+        });
+
+        zip.generateAsync({type:"blob"}).then(function(content) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(content);
+            link.download = "Gambar_Terkonpresi.zip";
+            link.click();
+            
+            URL.revokeObjectURL(link.href);
+            downloadZipBtn.innerText = "Unduh Semua (ZIP)";
+        });
+    });
+
+    resetBtn.addEventListener('click', function() {
+        selectedFiles = [];
+        compressedFiles = [];
+        fileList.innerHTML = '';
+        statusText.style.display = 'block';
+        imageUpload.value = ''; 
+        
+        processBtn.disabled = false; 
+        processBtn.innerText = "Mulai Kompresi";
+
+        processBtn.style.display = 'none';
+        downloadZipBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+    });
+});
+</script>
