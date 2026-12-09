@@ -1,0 +1,499 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script>window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://unpkg.com/docx@7.3.0/build/index.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+.custom-select-wrapper {
+    position: relative;
+    user-select: none;
+    width: 100%;
+    font-family: var(--fontBody);
+}
+
+.custom-select-trigger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    color: var(--inputC, #333);
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.custom-select-wrapper.primary-select .custom-select-trigger {
+    padding: 12px 14px;
+    border: 2px solid var(--themeLink, #2980b9);
+    font-weight: 600;
+}
+
+.custom-select-trigger:hover {
+    border-color: var(--themeLink, #2980b9);
+}
+
+.custom-select-wrapper.open .custom-select-trigger {
+    border-color: var(--themeLink, #2980b9);
+    box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.15);
+}
+
+.custom-select-label,
+.option-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.custom-select-label svg,
+.option-content svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--themeLink, #2980b9);
+}
+
+.custom-select-arrow {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.custom-select-wrapper.open .custom-select-arrow {
+    transform: rotate(180deg);
+}
+
+.custom-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    z-index: 999;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+}
+
+.custom-select-wrapper.open .custom-options {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.custom-option {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: var(--inputC, #333);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.custom-option:hover {
+    background-color: var(--contentBg-alt, rgba(0, 0, 0, 0.04));
+}
+
+.custom-option.selected {
+    font-weight: 600;
+    color: var(--themeLink, #2980b9);
+    background-color: rgba(41, 128, 185, 0.08);
+}
+
+.custom-check-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.custom-option.selected .custom-check-icon {
+    opacity: 1;
+}
+</style>
+
+<div class="pdf-tools-container" style="font-family: var(--fontBody);">
+    
+    <div class="box-nw info">
+        Alat Pemroses PDF Multifungsi. Semua proses (Penggabungan, Konversi Gambar, dan Ekstraksi Teks) dilakukan secara aman di dalam perangkat Anda tanpa diunggah ke server.
+    </div>
+
+    <div style="margin-bottom: 20px;">
+        <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 1rem;">Pilih Alat PDF</label>
+        <input type="hidden" id="tool-select" value="merge">
+        <div class="custom-select-wrapper primary-select" data-target="tool-select">
+            <div class="custom-select-trigger">
+                <span class="custom-select-label">
+                    <i data-lucide="git-merge"></i>
+                    <span>Gabungkan Beberapa PDF (Sesuai Urutan Nama)</span>
+                </span>
+                <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+            </div>
+            <div class="custom-options">
+                <div class="custom-option selected" data-value="merge">
+                    <span class="option-content">
+                        <i data-lucide="git-merge"></i>
+                        <span>Gabungkan Beberapa PDF (Sesuai Urutan Nama)</span>
+                    </span>
+                    <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="to_image">
+                    <span class="option-content">
+                        <i data-lucide="image"></i>
+                        <span>Ubah PDF Menjadi Gambar (JPG/PNG)</span>
+                    </span>
+                    <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="to_docx">
+                    <span class="option-content">
+                        <i data-lucide="file-text"></i>
+                        <span>Ekstrak Teks dari PDF ke Word (.docx)</span>
+                    </span>
+                    <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+                <div class="custom-option" data-value="to_txt">
+                    <span class="option-content">
+                        <i data-lucide="file"></i>
+                        <span>Ekstrak Teks dari PDF ke Notepad (.txt)</span>
+                    </span>
+                    <i data-lucide="check" class="custom-check-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="image-options" style="display: none; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; padding: 15px; background: var(--contentBg-alt); border-radius: var(--contentBd-radiusA); border: 1px solid var(--contentBd-color);">
+        <div style="flex: 1; min-width: 150px;">
+            <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Format Gambar</label>
+            <input type="hidden" id="format-select" value="image/jpeg">
+            <div class="custom-select-wrapper" data-target="format-select">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">
+                        <span>JPG</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option selected" data-value="image/jpeg">
+                        <span class="option-content"><span>JPG</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option" data-value="image/png">
+                        <span class="option-content"><span>PNG</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="flex: 1; min-width: 150px;">
+            <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Kualitas Gambar</label>
+            <input type="hidden" id="quality-select" value="0.75">
+            <div class="custom-select-wrapper" data-target="quality-select">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">
+                        <span>Sedang (Standar)</span>
+                    </span>
+                    <i data-lucide="chevron-down" class="custom-select-arrow"></i>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option" data-value="1.0">
+                        <span class="option-content"><span>Tinggi (Sangat Jernih)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option selected" data-value="0.75">
+                        <span class="option-content"><span>Sedang (Standar)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                    <div class="custom-option" data-value="0.40">
+                        <span class="option-content"><span>Rendah (Ukuran Kecil)</span></span>
+                        <i data-lucide="check" class="custom-check-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="pdf-controls" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+        <label for="pdf-upload" class="button" style="cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 0; background: var(--themeLink); color: #fff;">
+            <i data-lucide="upload" style="width: 18px; height: 18px;"></i>
+            Pilih File PDF
+        </label>
+        <input type="file" id="pdf-upload" accept="application/pdf" multiple style="display: none;">
+        
+        <button id="process-btn" class="button" style="cursor: pointer; margin: 0; display: none; background: #27ae60;">Mulai Proses</button>
+        <button id="reset-btn" class="button ln" style="cursor: pointer; margin: 0; display: none;">Ulangi / Bersihkan</button>
+    </div>
+
+    <div id="status-area" style="padding: 15px; border: 1px dashed var(--contentBd-color); border-radius: var(--contentBd-radiusA); background-color: var(--contentBg-alt); min-height: 100px;">
+        <div id="status-text" style="opacity: 0.7; text-align: center; margin-top: 30px;">Silakan pilih file PDF terlebih dahulu.</div>
+        <ul id="file-list" style="list-style: none; padding: 0; margin: 0;"></ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    const customSelects = document.querySelectorAll('.custom-select-wrapper');
+
+    customSelects.forEach(wrapper => {
+        const trigger = wrapper.querySelector('.custom-select-trigger');
+        const label = wrapper.querySelector('.custom-select-label');
+        const options = wrapper.querySelectorAll('.custom-option');
+        const hiddenInput = document.getElementById(wrapper.dataset.target);
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            customSelects.forEach(other => {
+                if (other !== wrapper) other.classList.remove('open');
+            });
+            wrapper.classList.toggle('open');
+        });
+
+        options.forEach(option => {
+            option.addEventListener('click', function(e) {
+                e.stopPropagation();
+                options.forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                const content = this.querySelector('.option-content');
+                label.innerHTML = content ? content.innerHTML : this.innerHTML;
+                hiddenInput.value = this.dataset.value;
+                hiddenInput.dispatchEvent(new Event('change'));
+                wrapper.classList.remove('open');
+            });
+        });
+    });
+
+    document.addEventListener('click', function() {
+        customSelects.forEach(wrapper => wrapper.classList.remove('open'));
+    });
+
+    const toolSelect = document.getElementById('tool-select');
+    const imageOptions = document.getElementById('image-options');
+    const pdfUpload = document.getElementById('pdf-upload');
+    const processBtn = document.getElementById('process-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const statusText = document.getElementById('status-text');
+    const fileList = document.getElementById('file-list');
+    
+    const formatSelect = document.getElementById('format-select');
+    const qualitySelect = document.getElementById('quality-select');
+
+    let selectedFiles = [];
+
+    toolSelect.addEventListener('change', function() {
+        if (this.value === 'to_image') {
+            imageOptions.style.display = 'flex';
+        } else {
+            imageOptions.style.display = 'none';
+        }
+    });
+
+    pdfUpload.addEventListener('change', function(event) {
+        selectedFiles = Array.from(event.target.files);
+        if (selectedFiles.length === 0) return;
+
+        selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+        fileList.innerHTML = '';
+        statusText.style.display = 'none';
+        processBtn.disabled = false;
+        processBtn.innerText = "Mulai Proses";
+        
+        selectedFiles.forEach((file, index) => {
+            const li = document.createElement('li');
+            li.id = `file-item-${index}`;
+            li.style = "padding: 10px; border-bottom: 1px solid var(--contentBd-color); display: flex; justify-content: space-between; align-items: center; gap: 10px;";
+            li.innerHTML = `<span style="display: inline-flex; align-items: center; gap: 8px;"><i data-lucide="file-text" style="width: 16px; height: 16px; flex-shrink: 0;"></i><span>${file.name}</span></span> <span id="status-${index}" style="font-size:0.85rem; opacity:0.8;">Menunggu...</span>`;
+            fileList.appendChild(li);
+        });
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        processBtn.style.display = 'inline-flex';
+        resetBtn.style.display = 'inline-flex';
+    });
+
+    async function processMerge() {
+        try {
+            const { PDFDocument } = PDFLib;
+            const mergedPdf = await PDFDocument.create();
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+                document.getElementById(`status-${i}`).innerHTML = `<span style="color: #e67e22;">Menggabungkan...</span>`;
+                
+                const fileBuffer = await selectedFiles[i].arrayBuffer();
+                const pdf = await PDFDocument.load(fileBuffer);
+                const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                
+                copiedPages.forEach((page) => mergedPdf.addPage(page));
+                document.getElementById(`status-${i}`).innerHTML = `<span style="color: #27ae60;">Selesai</span>`;
+            }
+
+            const mergedPdfBytes = await mergedPdf.save();
+            downloadBlob(mergedPdfBytes, 'Gabungan_File.pdf', 'application/pdf');
+        } catch (error) {
+            console.error(error);
+            alert("Terjadi kesalahan saat menggabungkan PDF.");
+        }
+    }
+
+    async function processToImage() {
+        try {
+            const zip = new JSZip();
+            const format = formatSelect.value;
+            const ext = format === 'image/jpeg' ? 'jpg' : 'png';
+            const quality = parseFloat(qualitySelect.value);
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const statusEl = document.getElementById(`status-${i}`);
+                statusEl.innerHTML = `<span style="color: #e67e22;">Mengekstrak Gambar...</span>`;
+                
+                const fileBuffer = await selectedFiles[i].arrayBuffer();
+                const pdf = await window.pdfjsLib.getDocument({ data: fileBuffer }).promise;
+                const folderName = selectedFiles[i].name.replace(/\.pdf$/i, '');
+                const folder = zip.folder(folderName);
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 2.0 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    if (format === 'image/jpeg') {
+                        ctx.fillStyle = "#FFFFFF";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                    
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, format, quality));
+                    folder.file(`Halaman_${pageNum}.${ext}`, blob);
+                }
+                statusEl.innerHTML = `<span style="color: #27ae60;">Selesai</span>`;
+            }
+
+            processBtn.innerText = "Membungkus ke ZIP...";
+            const zipContent = await zip.generateAsync({ type: "blob" });
+            downloadBlob(zipContent, 'Hasil_Gambar_PDF.zip', 'application/zip');
+        } catch (error) {
+            console.error(error);
+            alert("Terjadi kesalahan saat mengekstrak gambar.");
+        }
+    }
+
+    async function processExtractText(isDocx) {
+        try {
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const statusEl = document.getElementById(`status-${i}`);
+                statusEl.innerHTML = `<span style="color: #e67e22;">Membaca Teks...</span>`;
+                
+                const fileBuffer = await selectedFiles[i].arrayBuffer();
+                const pdf = await window.pdfjsLib.getDocument({ data: fileBuffer }).promise;
+                
+                let fullText = "";
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += `--- Halaman ${pageNum} ---\n${pageText}\n\n`;
+                }
+
+                const fileNameBase = selectedFiles[i].name.replace(/\.pdf$/i, '');
+
+                if (isDocx) {
+                    const paragraphs = fullText.split('\n').map(line => {
+                        return new docx.Paragraph({ children: [new docx.TextRun(line)] });
+                    });
+                    
+                    const doc = new docx.Document({
+                        sections: [{ properties: {}, children: paragraphs }]
+                    });
+                    
+                    const blob = await docx.Packer.toBlob(doc);
+                    downloadBlob(blob, `${fileNameBase}_Teks.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+                } else {
+                    const blob = new Blob([fullText], { type: 'text/plain' });
+                    downloadBlob(blob, `${fileNameBase}_Teks.txt`, 'text/plain');
+                }
+                
+                statusEl.innerHTML = `<span style="color: #27ae60;">Selesai</span>`;
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Terjadi kesalahan saat mengekstrak teks. Mungkin PDF ini berupa gambar/hasil scan.");
+        }
+    }
+
+    function downloadBlob(data, filename, mimeType) {
+        const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+
+    processBtn.addEventListener('click', async function() {
+        if (selectedFiles.length === 0) return;
+
+        processBtn.disabled = true;
+        processBtn.innerText = "Sedang Memproses...";
+        
+        const selectedTool = toolSelect.value;
+
+        if (selectedTool === 'merge') {
+            await processMerge();
+        } else if (selectedTool === 'to_image') {
+            await processToImage();
+        } else if (selectedTool === 'to_docx') {
+            await processExtractText(true);
+        } else if (selectedTool === 'to_txt') {
+            await processExtractText(false);
+        }
+
+        processBtn.innerText = "Semua Selesai!";
+        setTimeout(() => {
+            processBtn.innerText = "Mulai Proses";
+            processBtn.disabled = false;
+        }, 3000);
+    });
+
+    resetBtn.addEventListener('click', function() {
+        selectedFiles = [];
+        fileList.innerHTML = '';
+        statusText.style.display = 'block';
+        pdfUpload.value = ''; 
+        
+        processBtn.disabled = false; 
+        processBtn.innerText = "Mulai Proses";
+
+        processBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+    });
+});
+</script>
