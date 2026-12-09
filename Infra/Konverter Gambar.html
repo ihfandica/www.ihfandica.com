@@ -1,0 +1,322 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+.custom-select-wrapper {
+    position: relative;
+    user-select: none;
+    width: 100%;
+    font-family: var(--fontBody);
+}
+
+.custom-select-trigger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    color: var(--inputC, #333);
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.custom-select-trigger:hover {
+    border-color: var(--themeLink, #2980b9);
+}
+
+.custom-select-wrapper.open .custom-select-trigger {
+    border-color: var(--themeLink, #2980b9);
+    box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.15);
+}
+
+.custom-select-arrow {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.custom-select-wrapper.open .custom-select-arrow {
+    transform: rotate(180deg);
+}
+
+.custom-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--inputBg, #fff);
+    border: 1px solid var(--inputBd-color, #ccc);
+    border-radius: var(--inputBd-radius, 8px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    z-index: 999;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+}
+
+.custom-select-wrapper.open .custom-options {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.custom-option {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: var(--inputC, #333);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.custom-option:hover {
+    background-color: var(--contentBg-alt, rgba(0, 0, 0, 0.04));
+}
+
+.custom-option.selected {
+    font-weight: 600;
+    color: var(--themeLink, #2980b9);
+    background-color: rgba(41, 128, 185, 0.08);
+}
+
+.custom-option.selected::after {
+    content: "\2713";
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+</style>
+
+<div class="image-converter-container" style="font-family: var(--fontBody);">
+    
+    <div class="box-nw info">
+        Alat Konversi Gambar. Anda dapat mengunggah satu atau banyak gambar sekaligus. Gambar akan diproses secara lokal di browser Anda.
+    </div>
+
+    <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 180px;">
+            <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Format Tujuan</label>
+            <input type="hidden" id="format-select" value="image/webp">
+            <div class="custom-select-wrapper" data-target="format-select">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">WEBP (Format Web Modern)</span>
+                    <svg class="custom-select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option selected" data-value="image/webp">WEBP (Format Web Modern)</div>
+                    <div class="custom-option" data-value="image/jpeg">JPG (Cocok untuk Foto)</div>
+                    <div class="custom-option" data-value="image/png">PNG (Mendukung Transparansi)</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="flex: 1; min-width: 180px;">
+            <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem;">Kualitas</label>
+            <input type="hidden" id="quality-select" value="0.75">
+            <div class="custom-select-wrapper" data-target="quality-select">
+                <div class="custom-select-trigger">
+                    <span class="custom-select-label">Sedang (Keseimbangan Baik)</span>
+                    <svg class="custom-select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div class="custom-options">
+                    <div class="custom-option" data-value="0.95">Tinggi (Kualitas Maksimal)</div>
+                    <div class="custom-option selected" data-value="0.75">Sedang (Keseimbangan Baik)</div>
+                    <div class="custom-option" data-value="0.50">Biasa (Ukuran Terkecil)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ic-controls" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+        <label for="image-upload" class="button" style="cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 0; background: var(--themeLink); color: #fff;">
+            <svg class="line" viewBox="0 0 24 24" width="18" height="18"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Pilih Gambar
+        </label>
+        <input type="file" id="image-upload" accept="image/*" multiple style="display: none;">
+        
+        <button id="process-btn" class="button" style="cursor: pointer; margin: 0; display: none; background: #27ae60;">Mulai Konversi</button>
+        <button id="download-zip-btn" class="button" style="cursor: pointer; margin: 0; display: none; background: #2980b9;">Unduh Semua (ZIP)</button>
+        <button id="reset-btn" class="button ln" style="cursor: pointer; margin: 0; display: none;">Ulangi</button>
+    </div>
+
+    <div id="status-area" style="padding: 15px; border: 1px dashed var(--contentBd-color); border-radius: var(--contentBd-radiusA); background-color: var(--contentBg-alt); min-height: 100px;">
+        <div id="status-text" style="opacity: 0.7; text-align: center; margin-top: 30px;">Belum ada gambar yang dipilih.</div>
+        <ul id="file-list" style="list-style: none; padding: 0; margin: 0;"></ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const customSelects = document.querySelectorAll('.custom-select-wrapper');
+
+    customSelects.forEach(wrapper => {
+        const trigger = wrapper.querySelector('.custom-select-trigger');
+        const label = wrapper.querySelector('.custom-select-label');
+        const options = wrapper.querySelectorAll('.custom-option');
+        const hiddenInput = document.getElementById(wrapper.dataset.target);
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            customSelects.forEach(other => {
+                if (other !== wrapper) other.classList.remove('open');
+            });
+            wrapper.classList.toggle('open');
+        });
+
+        options.forEach(option => {
+            option.addEventListener('click', function(e) {
+                e.stopPropagation();
+                options.forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                label.textContent = this.textContent;
+                hiddenInput.value = this.dataset.value;
+                wrapper.classList.remove('open');
+            });
+        });
+    });
+
+    document.addEventListener('click', function() {
+        customSelects.forEach(wrapper => wrapper.classList.remove('open'));
+    });
+
+    const imageUpload = document.getElementById('image-upload');
+    const formatSelect = document.getElementById('format-select');
+    const qualitySelect = document.getElementById('quality-select');
+    const processBtn = document.getElementById('process-btn');
+    const downloadZipBtn = document.getElementById('download-zip-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const statusText = document.getElementById('status-text');
+    const fileList = document.getElementById('file-list');
+
+    let selectedFiles = [];
+    let convertedBlobs = []; 
+
+    imageUpload.addEventListener('change', function(event) {
+        selectedFiles = Array.from(event.target.files);
+        if (selectedFiles.length === 0) return;
+
+        fileList.innerHTML = '';
+        statusText.style.display = 'none';
+        convertedBlobs = [];
+        
+        processBtn.disabled = false;
+        processBtn.innerText = "Mulai Konversi";
+        
+        selectedFiles.forEach((file, index) => {
+            const li = document.createElement('li');
+            li.id = `file-item-${index}`;
+            li.style = "padding: 10px; border-bottom: 1px solid var(--contentBd-color); display: flex; justify-content: space-between; align-items: center;";
+            li.innerHTML = `<span>📄 ${file.name}</span> <span id="status-${index}" style="font-size:0.85rem; opacity:0.8;">Menunggu...</span>`;
+            fileList.appendChild(li);
+        });
+
+        processBtn.style.display = 'inline-flex';
+        resetBtn.style.display = 'inline-flex';
+        downloadZipBtn.style.display = 'none';
+    });
+
+    function convertImage(file, index, targetFormat, quality) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+
+                    if (targetFormat === 'image/jpeg') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+
+                    ctx.drawImage(img, 0, 0);
+
+                    canvas.toBlob(function(blob) {
+                        const oldName = file.name.includes('.') ? file.name.split('.').slice(0, -1).join('.') : file.name;
+                        const ext = targetFormat === 'image/jpeg' ? 'jpg' : (targetFormat === 'image/png' ? 'png' : 'webp');
+                        const newFileName = `${oldName}.${ext}`;
+
+                        const statusElement = document.getElementById(`status-${index}`);
+                        statusElement.innerHTML = `<span style="color: #27ae60;">Selesai</span>`;
+
+                        resolve({ name: newFileName, blob: blob });
+                    }, targetFormat, parseFloat(quality));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    processBtn.addEventListener('click', async function() {
+        if (selectedFiles.length === 0) return;
+
+        const targetFormat = formatSelect.value;
+        const quality = qualitySelect.value;
+
+        processBtn.innerText = "Memproses...";
+        processBtn.disabled = true; 
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const documentStatus = document.getElementById(`status-${i}`);
+            documentStatus.innerHTML = `<span style="color: #e67e22;">Memproses...</span>`;
+            
+            const result = await convertImage(selectedFiles[i], i, targetFormat, quality);
+            convertedBlobs.push(result);
+        }
+
+        processBtn.disabled = false;
+        processBtn.innerText = "Selesai";
+        processBtn.style.display = 'none';
+        
+        if (convertedBlobs.length > 0) {
+            downloadZipBtn.style.display = 'inline-flex';
+        }
+    });
+
+    downloadZipBtn.addEventListener('click', function() {
+        downloadZipBtn.innerText = "Menyiapkan ZIP...";
+        
+        const zip = new JSZip();
+        
+        convertedBlobs.forEach(item => {
+            zip.file(item.name, item.blob);
+        });
+
+        zip.generateAsync({type:"blob"}).then(function(content) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(content);
+            link.download = "Hasil_Konversi_Gambar.zip";
+            link.click();
+            
+            URL.revokeObjectURL(link.href);
+            downloadZipBtn.innerText = "Unduh Semua (ZIP)";
+        });
+    });
+
+    resetBtn.addEventListener('click', function() {
+        selectedFiles = [];
+        convertedBlobs = [];
+        fileList.innerHTML = '';
+        statusText.style.display = 'block';
+        imageUpload.value = ''; 
+        
+        processBtn.disabled = false; 
+        processBtn.innerText = "Mulai Konversi";
+
+        processBtn.style.display = 'none';
+        downloadZipBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+    });
+});
+</script>
