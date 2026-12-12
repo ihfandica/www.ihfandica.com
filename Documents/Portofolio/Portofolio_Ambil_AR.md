@@ -79,4 +79,4 @@ Pipeline ini memangkas durasi pengerjaan dari **3–10 menit menjadi hitungan de
 - **File Output Utama**: `Print_AR.xlsm` (Siap cetak per penagih dengan area TTD Sales/Collector)
 - **Rekap Cloud**: Terintegrasi langsung ke tab Google Sheets yang ditentukan pada `piutang.conf`.
 ---
-Versi yang ditingkatkan dan dengan tampilan lebih modern [Site Lembar Penagihan Harian (Pembuat Tagihan LHT)](https://github.com/ACC-TAX-REIGHTEEN/Site-Lembar-Penagihan-Harian)
+Versi yang ditingkatkan dan dengan tampilan lebih modern [Site Lembar Penagihan Harian (Pembuat Tagihan LHT)](https://github.com/ACC-TAX-REIGHTEEN/Site-Lembar-Penagihan-Harian). Pada versi ini, halaman situs tidak hanya menampilkan piutang dengan grup filter yang telah di sesuaikan oleh admin. Namun dengan beberapa tambahan fitur lain yang mendukung tim lapangan dalam bekerja. Misalnya informasi detail pelunasan, mini analisis piutang dan nomor pelanggan lengkap.
