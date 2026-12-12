@@ -92,4 +92,4 @@
 ```
 
 ---
-Karena tidak semua pekerja mempunyai Telegram. Maka proyek ini dilanjutkan dengan proyek lainnya bernama: [Site-AR-Info -> AR View berbasis Web](https://github.com/ACC-TAX-REIGHTEEN/Site-AR-Info)
+Karena tidak semua pekerja mempunyai Telegram. Maka proyek ini dilanjutkan dengan proyek lainnya bernama: [Site-AR-Info — AR View berbasis Web](https://github.com/ACC-TAX-REIGHTEEN/Site-AR-Info). Pada versi ini, halaman situs tidak hanya menampilkan piutang dengan grup filter yang telah di sesuaikan oleh admin. Namun dengan beberapa tambahan fitur lain yang mendukung tim lapangan dalam bekerja. Misalnya informasi detail pelunasan, mini analisis piutang dan nomor pelanggan lengkap.
