@@ -55,5 +55,6 @@
 - **Nilai Sel Target:** Berisi nominal IDR total Sisa Piutang (misal: `1.234.567`).
 - **Cell Note Hover:** Ringkasan terstruktur memuat *Header Pelanggan*, *Ringkasan Performa Piutang* (Plafon, Rata-rata Bayar, History Hari), serta *Daftar Rincian Faktur Aktif* beserta indikator `(OWING)` dan `(JT DD/MM/YY)`.
 
-[Versi Machine Learning](https://github.com/ACC-TAX-REIGHTEEN/AR-Orderan-MachineLearning)
-
+---
+Versi lainnya dari serial proyek ini adalah
+[Machine Learning](https://github.com/ACC-TAX-REIGHTEEN/AR-Orderan-MachineLearning) Pada versi ini orderan masuk tidak menggunakan nomor pelanggan, akan tetapi hasil ketikan manusia — nama pelanggan oleh tim lapangan yang hampir tidak konsisten di setiap ordernya. Dengan Machine Learning, masalah ketidaksesuaian data nama pelanggan tersebut dapat di atasi dengan baik.
