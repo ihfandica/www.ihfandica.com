@@ -1,1 +1,185 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title><?= initialRtName ?> — Portal Warga</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <?!= include('main-css'); ?>
+  <?!= include('dash-css'); ?>
+  <?!= include('iuran-css'); ?>
+  <?!= include('bend-css'); ?>
+  <?!= include('sos-css'); ?>
+  <?!= include('air-css'); ?>
+  <?!= include('notulen-css'); ?>
+  <?!= include('inv-css'); ?>
+  <?!= include('admin-css'); ?>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-theme-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="authThemeBtn" title="Ganti Tema">
+          <i data-lucide="moon"></i>
+          <span>Gelap</span>
+        </button>
+      </div>
+      <div class="auth-header">
+        <img id="authLogoImg" class="auth-logo" src="<?= initialLogo ?>" alt="Logo Perumahan">
+        <h1 id="authRtTitle" class="auth-title"><?= initialRtName ?></h1>
+        <p class="auth-subtitle">Sistem Informasi &amp; Administrasi Warga</p>
+      </div>
+      <form id="loginForm" onsubmit="return false;" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="loginNoRumah">Nomor Rumah</label>
+          <input type="text" id="loginNoRumah" class="form-input mono" placeholder="Contoh: 858" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginSandi">Sandi</label>
+          <input type="password" id="loginSandi" class="form-input" placeholder="Masukkan sandi Anda" required>
+        </div>
+        <button type="button" id="loginSubmitBtn" class="btn btn-primary btn-block">
+          <i data-lucide="log-in"></i>
+          <span>Masuk ke Portal</span>
+        </button>
+      </form>
+    </div>
+  </div>
 
+  <div id="appLayout" class="app-layout hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="appSidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img id="navLogoImg" src="<?= initialLogo ?>" alt="Logo">
+        <div class="sidebar-brand-text">
+          <span id="navRtTitle" class="sidebar-brand-title"><?= initialRtName ?></span>
+          <span class="sidebar-brand-sub">Portal Warga Digital</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNavList">
+        <div class="nav-section-label">Menu Warga</div>
+        <button type="button" class="nav-item active" data-view="dash">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="iuran">
+          <i data-lucide="wallet"></i>
+          <span>Iuran Saya</span>
+        </button>
+        <button type="button" class="nav-item" data-view="notulen">
+          <i data-lucide="file-text"></i>
+          <span>Notulen Rapat</span>
+        </button>
+        <button type="button" class="nav-item" data-view="inv">
+          <i data-lucide="package"></i>
+          <span>Inventaris RT</span>
+        </button>
+
+        <div id="navPengurusSection" class="nav-section-label hidden">Menu Pengurus</div>
+        <button type="button" class="nav-item hidden" id="navBtnBend" data-view="bend">
+          <i data-lucide="landmark"></i>
+          <span>Bendahara</span>
+          <span class="nav-badge-full">Full</span>
+        </button>
+        <button type="button" class="nav-item hidden" id="navBtnSos" data-view="sos">
+          <i data-lucide="heart-handshake"></i>
+          <span>Sosial</span>
+          <span class="nav-badge-full">Full</span>
+        </button>
+        <button type="button" class="nav-item hidden" id="navBtnAir" data-view="air">
+          <i data-lucide="droplets"></i>
+          <span>Iuran Air</span>
+          <span class="nav-badge-full">Full</span>
+        </button>
+        <button type="button" class="nav-item hidden" id="navBtnAdmin" data-view="admin">
+          <i data-lucide="shield-check"></i>
+          <span>Admin &amp; Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div id="sideUserHouse" class="user-house-badge">-</div>
+          <div class="user-meta">
+            <div id="sideUserName" class="user-meta-name">-</div>
+            <div id="sideUserRole" class="user-meta-role">Warga</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm btn-block" id="sideThemeBtn" title="Ganti Tema Terang/Gelap">
+          <i data-lucide="moon"></i>
+          <span>Mode Gelap</span>
+        </button>
+        <div class="sidebar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnChangePass">
+            <i data-lucide="key-round"></i>
+            <span>Sandi</span>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLogout">
+            <i data-lucide="log-out"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" title="Buka Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm fullscreen-exit-btn" id="exitFullscreenBtn">
+            <i data-lucide="arrow-left"></i>
+            <span>Menu Utama</span>
+          </button>
+          <h2 id="topbarTitle" class="page-heading">Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" id="syncNowBtn" title="Sinkronkan Data Terbaru">
+            <i data-lucide="refresh-cw"></i>
+            <span>Sinkron</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section id="view-dash" class="view-section"><?!= include('dash-html'); ?></section>
+        <section id="view-iuran" class="view-section hidden"><?!= include('iuran-html'); ?></section>
+        <section id="view-bend" class="view-section hidden"><?!= include('bend-html'); ?></section>
+        <section id="view-sos" class="view-section hidden"><?!= include('sos-html'); ?></section>
+        <section id="view-air" class="view-section hidden"><?!= include('air-html'); ?></section>
+        <section id="view-notulen" class="view-section hidden"><?!= include('notulen-html'); ?></section>
+        <section id="view-inv" class="view-section hidden"><?!= include('inv-html'); ?></section>
+        <section id="view-admin" class="view-section hidden"><?!= include('admin-html'); ?></section>
+      </main>
+    </div>
+  </div>
+
+  <div id="globalModal" class="modal-backdrop">
+    <div class="modal-box" id="globalModalBox">
+      <div class="modal-header">
+        <h3 id="globalModalTitle" class="modal-title">Judul</h3>
+        <button type="button" class="btn btn-secondary btn-icon" id="globalModalClose">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="globalModalBody"></div>
+      <div id="globalModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <?!= include('main-js'); ?>
+  <?!= include('dash-js'); ?>
+  <?!= include('iuran-js'); ?>
+  <?!= include('bend-js'); ?>
+  <?!= include('sos-js'); ?>
+  <?!= include('air-js'); ?>
+  <?!= include('notulen-js'); ?>
+  <?!= include('inv-js'); ?>
+  <?!= include('admin-js'); ?>
+</body>
+</html>

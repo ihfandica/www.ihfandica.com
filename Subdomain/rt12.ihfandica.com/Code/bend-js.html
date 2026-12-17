@@ -1,1 +1,532 @@
+<script>
+(function() {
+  var bendState = {
+    data: null,
+    activeTab: 'matriks',
+    selectedYear: '',
+    statusFilter: 'ALL',
+    searchQuery: '',
+    kasYearFilter: 'ALL',
+    kasJenisFilter: 'ALL',
+    kasSearch: ''
+  };
 
+  var MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var BEN_CATEGORIES = ['Kebersihan', 'Keamanan', 'Listrik & Air', 'Perbaikan Fasilitas', 'Konsumsi Rapat', 'Administrasi RT', 'Donasi Warga', 'Lainnya'];
+
+  function formatCompact(num) {
+    var n = Number(num) || 0;
+    if (n === 0) return '-';
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function renderKpis() {
+    var strip = document.getElementById('bendKpiStrip');
+    if (!strip || !bendState.data) return;
+    var yr = bendState.selectedYear;
+    var rows = bendState.data.rows || [];
+    var totIuranYr = 0;
+    for (var i = 0; i < rows.length; i++) {
+      totIuranYr += Number(rows[i].total) || 0;
+    }
+    var kasList = bendState.data.kasEntries || [];
+    var totInYr = 0;
+    var totOutYr = 0;
+    for (var j = 0; j < kasList.length; j++) {
+      if (kasList[j].year === yr) {
+        if (kasList[j].isOut) totOutYr += kasList[j].nominal;
+        else totInYr += kasList[j].nominal;
+      }
+    }
+
+    strip.innerHTML = '' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Saldo Kas BEN</div>' +
+      '<div class="ws-kpi-val" style="color:var(--accent-text);">' + RT12.formatRupiah(bendState.data.saldoAktif) + '</div>' +
+      '</div>' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Iuran ' + yr + '</div>' +
+      '<div class="ws-kpi-val">' + RT12.formatRupiah(totIuranYr) + '</div>' +
+      '</div>' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Keluar ' + yr + '</div>' +
+      '<div class="ws-kpi-val" style="color:var(--danger);">' + RT12.formatRupiah(totOutYr) + '</div>' +
+      '</div>';
+  }
+
+  function openCellEditModal(rowObj, monthIndex) {
+    var currentVal = Number(rowObj.months[monthIndex]) || 0;
+    var wajib = Number(rowObj.wajib) || 0;
+    var yr = bendState.selectedYear;
+    var mName = MONTH_NAMES[monthIndex];
+
+    var body = '' +
+      '<div style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-color);">' +
+      '<div style="font-weight:700;">Rumah ' + RT12.escHtml(rowObj.noRumah) + ' — ' + RT12.escHtml(rowObj.nama) + '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Periode: <strong>' + mName + ' ' + yr + '</strong> • Tagihan Wajib: <span class="mono">' + RT12.formatRupiah(wajib) + '</span></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">' +
+      (wajib > 0 ? '<button type="button" class="btn btn-primary btn-sm" id="bendQuickFullBtn"><i data-lucide="check-circle"></i><span>Isi Wajib (' + RT12.formatRupiah(wajib) + ')</span></button>' : '') +
+      '<button type="button" class="btn btn-danger btn-sm" id="bendQuickZeroBtn"><i data-lucide="eraser"></i><span>Kosongkan (Rp 0)</span></button>' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Nominal Pembayaran Kustom (Rp)</label>' +
+      '<input type="number" id="bendCellAmountInput" class="form-input mono" min="0" step="500" value="' + currentVal + '">' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="bendCellCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="bendCellSave">Simpan Nominal</button>';
+
+    RT12.openModal('Input Iuran Bendahara', body, footer, '430px');
+
+    function submitCellValue(valToSave) {
+      var btns = document.querySelectorAll('#globalModalBox button');
+      btns.forEach(function(b) { b.disabled = true; });
+      RT12.runServer('saveBendMatrixCell', RT12.state.token, yr, rowObj.noRumah, monthIndex, valToSave)
+        .then(function(res) {
+          if (res && res.success) {
+            if (res.version) {
+              RT12.state.version = String(res.version);
+            }
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadBendWorkspace(yr, true);
+          } else {
+            btns.forEach(function(b) { b.disabled = false; });
+            RT12.toast((res && res.message) || 'Gagal menyimpan.', 'error');
+          }
+        })
+        .catch(function() {
+          btns.forEach(function(b) { b.disabled = false; });
+        });
+    }
+
+    document.getElementById('bendCellCancel').onclick = RT12.closeModal;
+    document.getElementById('bendCellSave').onclick = function() {
+      submitCellValue(document.getElementById('bendCellAmountInput').value);
+    };
+    var quickFull = document.getElementById('bendQuickFullBtn');
+    if (quickFull) {
+      quickFull.onclick = function() {
+        submitCellValue(wajib);
+      };
+    }
+    document.getElementById('bendQuickZeroBtn').onclick = function() {
+      submitCellValue(0);
+    };
+  }
+
+  function renderMatrixTable() {
+    var tbody = document.getElementById('bendMatrixTbody');
+    if (!tbody || !bendState.data) return;
+
+    var rows = bendState.data.rows || [];
+    var q = bendState.searchQuery.toLowerCase();
+    var st = bendState.statusFilter;
+    var monthTotals = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var grandTotal = 0;
+    var html = '';
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (q && r.noRumah.toLowerCase().indexOf(q) === -1 && r.nama.toLowerCase().indexOf(q) === -1) {
+        continue;
+      }
+      var lunasCount = 0;
+      for (var m = 0; m < 12; m++) {
+        if (r.wajib > 0 && r.months[m] >= r.wajib) {
+          lunasCount++;
+        }
+      }
+      if (st === 'NON' && r.wajib > 0) continue;
+      if (st === 'LUNAS' && (r.wajib <= 0 || lunasCount < 12)) continue;
+      if (st === 'TUNGGAK' && (r.wajib <= 0 || lunasCount === 12)) continue;
+
+      html += '<tr>';
+      html += '<td class="matrix-sticky-col">';
+      html += '<div class="matrix-house-cell">';
+      html += '<span class="matrix-house-tag">' + RT12.escHtml(r.noRumah) + '</span>';
+      html += '<div class="matrix-resident-info">';
+      html += '<div class="matrix-resident-name" title="' + RT12.escHtml(r.nama) + '">' + RT12.escHtml(r.nama) + '</div>';
+      html += '<div class="matrix-resident-wajib">' + (r.wajib > 0 ? ('Wajib ' + formatCompact(r.wajib) + '/bln') : 'Non-Peserta') + '</div>';
+      html += '</div></div></td>';
+
+      for (var mIdx = 0; mIdx < 12; mIdx++) {
+        var val = Number(r.months[mIdx]) || 0;
+        monthTotals[mIdx] += val;
+        var cls = 'm-cell-btn';
+        if (r.wajib <= 0 && val === 0) {
+          cls += ' non-peserta';
+        } else if (r.wajib > 0 && val >= r.wajib) {
+          cls += ' paid-full';
+        } else if (val > 0) {
+          cls += ' paid-partial';
+        }
+        html += '<td><button type="button" class="' + cls + '" data-house="' + RT12.escHtml(r.noRumah) + '" data-month="' + mIdx + '">' + formatCompact(val) + '</button></td>';
+      }
+
+      grandTotal += r.total;
+      html += '<td class="text-right mono" style="font-weight:700;background:var(--bg-elevated);">' + formatCompact(r.total) + '</td>';
+      html += '</tr>';
+    }
+
+    html += '<tr style="background:var(--bg-elevated);font-weight:700;">';
+    html += '<td class="matrix-sticky-col" style="background:var(--bg-elevated);">TOTAL TERKUMPUL</td>';
+    for (var t = 0; t < 12; t++) {
+      html += '<td class="text-right mono">' + formatCompact(monthTotals[t]) + '</td>';
+    }
+    html += '<td class="text-right mono" style="color:var(--accent-text);">' + formatCompact(grandTotal) + '</td>';
+    html += '</tr>';
+
+    tbody.innerHTML = html;
+
+    tbody.querySelectorAll('.m-cell-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var hCode = btn.getAttribute('data-house');
+        var mNum = Number(btn.getAttribute('data-month'));
+        var targetRow = rows.find(function(item) {
+          return item.noRumah === hCode;
+        });
+        if (targetRow) {
+          openCellEditModal(targetRow, mNum);
+        }
+      });
+    });
+  }
+
+  function openKasModal(existingTx) {
+    var isEdit = Boolean(existingTx);
+    var todayStr = new Date().toISOString().substring(0, 10);
+    var initTgl = isEdit ? existingTx.tanggal : todayStr;
+    var initJenis = isEdit ? existingTx.jenis : 'Pengeluaran';
+    var initKat = isEdit ? existingTx.kategori : '';
+    var initNom = isEdit ? existingTx.nominal : '';
+    var initKet = isEdit ? existingTx.keterangan : '';
+
+    var chipsHtml = BEN_CATEGORIES.map(function(c) {
+      return '<button type="button" class="cat-chip-btn" data-cat="' + RT12.escHtml(c) + '">' + RT12.escHtml(c) + '</button>';
+    }).join('');
+
+    var body = '' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Tanggal Transaksi</label>' +
+      '<input type="date" id="bendKasTgl" class="form-input mono" value="' + RT12.escHtml(initTgl) + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Jenis Transaksi</label>' +
+      '<div id="bendKasModalJenis"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Kategori</label>' +
+      '<input type="text" id="bendKasKat" class="form-input" placeholder="Misal: Kebersihan, Keamanan..." value="' + RT12.escHtml(initKat) + '">' +
+      '<div class="cat-chips">' + chipsHtml + '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nominal (Rp)</label>' +
+      '<input type="number" id="bendKasNom" class="form-input mono" min="1" step="500" placeholder="0" value="' + RT12.escHtml(initNom) + '">' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Keterangan Rinci</label>' +
+      '<input type="text" id="bendKasKet" class="form-input" placeholder="Uraian transaksi..." value="' + RT12.escHtml(initKet) + '">' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="bendKasCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="bendKasSave">' + (isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi') + '</button>';
+
+    RT12.openModal(isEdit ? 'Edit Transaksi Kas Bendahara' : 'Catat Transaksi Kas Bendahara', body, footer, '480px');
+
+    var selectedJenis = initJenis;
+    RT12.renderCustomSelect('bendKasModalJenis', [
+      { value: 'Pengeluaran', label: 'Pengeluaran' },
+      { value: 'Pemasukan', label: 'Pemasukan Lain' }
+    ], selectedJenis, function(v) {
+      selectedJenis = v;
+    });
+
+    document.querySelectorAll('#globalModalBox .cat-chip-btn').forEach(function(chip) {
+      chip.onclick = function() {
+        document.getElementById('bendKasKat').value = chip.getAttribute('data-cat');
+      };
+    });
+
+    document.getElementById('bendKasCancel').onclick = RT12.closeModal;
+    document.getElementById('bendKasSave').onclick = function() {
+      var payload = {
+        id: isEdit ? existingTx.id : '',
+        tanggal: document.getElementById('bendKasTgl').value,
+        jenis: selectedJenis,
+        kategori: document.getElementById('bendKasKat').value.trim(),
+        nominal: document.getElementById('bendKasNom').value,
+        keterangan: document.getElementById('bendKasKet').value.trim()
+      };
+      if (!payload.tanggal || Number(payload.nominal) <= 0) {
+        RT12.toast('Tanggal dan nominal wajib diisi dengan benar.', 'error');
+        return;
+      }
+      var btn = document.getElementById('bendKasSave');
+      btn.disabled = true;
+      RT12.runServer('saveBendKasEntry', RT12.state.token, payload)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadBendWorkspace(bendState.selectedYear, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menyimpan transaksi.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function confirmDeleteKas(txObj) {
+    var body = '<p>Hapus transaksi <strong>' + RT12.escHtml(txObj.jenis) + ' — ' + RT12.escHtml(txObj.kategori) + '</strong> sebesar <strong class="mono">' + RT12.formatRupiah(txObj.nominal) + '</strong>?</p>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="bendDelCancel">Batal</button>' +
+      '<button type="button" class="btn btn-danger" id="bendDelConfirm">Ya, Hapus</button>';
+    RT12.openModal('Konfirmasi Hapus Transaksi', body, footer, '400px');
+    document.getElementById('bendDelCancel').onclick = RT12.closeModal;
+    document.getElementById('bendDelConfirm').onclick = function() {
+      var btn = document.getElementById('bendDelConfirm');
+      btn.disabled = true;
+      RT12.runServer('deleteBendKasEntry', RT12.state.token, txObj.id)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadBendWorkspace(bendState.selectedYear, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menghapus.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function renderKasTable() {
+    var tbody = document.getElementById('bendKasTbody');
+    if (!tbody || !bendState.data) return;
+    var list = bendState.data.kasEntries || [];
+    var yrF = bendState.kasYearFilter;
+    var jnF = bendState.kasJenisFilter;
+    var q = bendState.kasSearch.toLowerCase();
+    var filtered = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (yrF !== 'ALL' && item.year !== yrF) continue;
+      if (jnF === 'IN' && item.isOut) continue;
+      if (jnF === 'OUT' && !item.isOut) continue;
+      if (q && item.kategori.toLowerCase().indexOf(q) === -1 && item.keterangan.toLowerCase().indexOf(q) === -1) continue;
+      filtered.push(item);
+    }
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:24px;color:var(--text-muted);">Belum ada catatan transaksi kas yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var j = 0; j < filtered.length; j++) {
+      var tx = filtered[j];
+      html += '<tr>';
+      html += '<td class="mono">' + RT12.escHtml(tx.tanggal) + '</td>';
+      html += '<td>' + (tx.isOut ? '<span class="badge badge-danger">Pengeluaran</span>' : '<span class="badge badge-success">Pemasukan</span>') + '</td>';
+      html += '<td style="font-weight:600;">' + RT12.escHtml(tx.kategori) + '</td>';
+      html += '<td>' + RT12.escHtml(tx.keterangan || '-') + '</td>';
+      html += '<td class="text-right mono" style="font-weight:700;color:' + (tx.isOut ? 'var(--danger)' : 'var(--success)') + ';">' + RT12.formatRupiah(tx.nominal) + '</td>';
+      html += '<td style="font-size:12px;color:var(--text-muted);">' + RT12.escHtml(tx.dicatatOleh || '-') + '</td>';
+      html += '<td class="text-center">';
+      html += '<div style="display:inline-flex;gap:4px;">';
+      html += '<button type="button" class="btn btn-secondary btn-icon btn-sm" data-edit-kas="' + RT12.escHtml(tx.id) + '" title="Edit"><i data-lucide="pencil"></i></button>';
+      html += '<button type="button" class="btn btn-danger btn-icon btn-sm" data-del-kas="' + RT12.escHtml(tx.id) + '" title="Hapus"><i data-lucide="trash-2"></i></button>';
+      html += '</div></td></tr>';
+    }
+    tbody.innerHTML = html;
+    RT12.refreshIcons();
+
+    tbody.querySelectorAll('[data-edit-kas]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-edit-kas');
+        var found = list.find(function(x) { return x.id === id; });
+        if (found) openKasModal(found);
+      };
+    });
+    tbody.querySelectorAll('[data-del-kas]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-del-kas');
+        var found = list.find(function(x) { return x.id === id; });
+        if (found) confirmDeleteKas(found);
+      };
+    });
+  }
+
+  function openCreateYearModal() {
+    var nextYr = String(new Date().getFullYear() + 1);
+    var body = '' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Tahun Sheet Baru (Misal: 2028)</label>' +
+      '<input type="number" id="bendNewYearInput" class="form-input mono" min="2020" max="2099" value="' + nextYr + '">' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Sistem otomatis menyusun daftar seluruh warga dari sheet Data beserta rumus total bulanan.</div>' +
+      '</div>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="bendNewYrCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="bendNewYrSave">Buat Sheet BEN</button>';
+    RT12.openModal('Buat Matriks Iuran Tahun Baru', body, footer, '410px');
+    document.getElementById('bendNewYrCancel').onclick = RT12.closeModal;
+    document.getElementById('bendNewYrSave').onclick = function() {
+      var yrVal = document.getElementById('bendNewYearInput').value.trim();
+      var btn = document.getElementById('bendNewYrSave');
+      btn.disabled = true;
+      RT12.runServer('createBendYearSheet', RT12.state.token, yrVal)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadBendWorkspace(yrVal, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal membuat sheet.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function switchBendTab(tabName) {
+    bendState.activeTab = tabName;
+    document.querySelectorAll('[data-bend-tab]').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-bend-tab') === tabName);
+    });
+    document.getElementById('bendTabMatriks').classList.toggle('hidden', tabName !== 'matriks');
+    document.getElementById('bendTabKas').classList.toggle('hidden', tabName !== 'kas');
+    RT12.refreshIcons();
+  }
+
+  function renderAllBend() {
+    if (!bendState.data) return;
+    bendState.selectedYear = bendState.data.activeYear;
+
+    var yearOpts = (bendState.data.years || []).map(function(y) {
+      return { value: y, label: 'Tahun ' + y };
+    });
+    RT12.renderCustomSelect('bendYearSelect', yearOpts, bendState.selectedYear, function(val) {
+      loadBendWorkspace(val, false);
+    });
+
+    RT12.renderCustomSelect('bendStatusFilter', [
+      { value: 'ALL', label: 'Semua Warga' },
+      { value: 'TUNGGAK', label: 'Belum Lunas' },
+      { value: 'LUNAS', label: 'Lunas 12 Bulan' },
+      { value: 'NON', label: 'Non-Peserta' }
+    ], bendState.statusFilter, function(val) {
+      bendState.statusFilter = val;
+      renderMatrixTable();
+    });
+
+    var kasYrOpts = [{ value: 'ALL', label: 'Semua Tahun' }].concat(yearOpts);
+    RT12.renderCustomSelect('bendKasYearFilter', kasYrOpts, bendState.kasYearFilter, function(val) {
+      bendState.kasYearFilter = val;
+      renderKasTable();
+    });
+
+    RT12.renderCustomSelect('bendKasJenisFilter', [
+      { value: 'ALL', label: 'Semua Transaksi' },
+      { value: 'OUT', label: 'Pengeluaran Saja' },
+      { value: 'IN', label: 'Pemasukan Lain' }
+    ], bendState.kasJenisFilter, function(val) {
+      bendState.kasJenisFilter = val;
+      renderKasTable();
+    });
+
+    renderKpis();
+    renderMatrixTable();
+    renderKasTable();
+    switchBendTab(bendState.activeTab);
+  }
+
+  function loadBendWorkspace(year, bypassCache) {
+    var yrKey = year || bendState.selectedYear || '';
+    var cacheKey = 'BEND_WS_' + (yrKey || 'DEFAULT');
+    var loader = document.getElementById('bendLoader');
+
+    function applyRes(res) {
+      bendState.data = res;
+      loader.classList.add('hidden');
+      renderAllBend();
+    }
+
+    if (!bypassCache) {
+      RT12.getCachedModule(cacheKey).then(function(cached) {
+        if (cached) {
+          applyRes(cached);
+        } else {
+          loader.classList.remove('hidden');
+          document.getElementById('bendTabMatriks').classList.add('hidden');
+          document.getElementById('bendTabKas').classList.add('hidden');
+          RT12.runServer('getBendWorkspace', RT12.state.token, yrKey).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('BEND_WS_' + res.activeYear, res);
+              if (!yrKey) RT12.setCachedModule('BEND_WS_DEFAULT', res);
+              applyRes(res);
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      document.getElementById('bendTabMatriks').classList.add('hidden');
+      document.getElementById('bendTabKas').classList.add('hidden');
+      RT12.runServer('getBendWorkspace', RT12.state.token, yrKey).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('BEND_WS_' + res.activeYear, res);
+          RT12.setCachedModule('BEND_WS_DEFAULT', res);
+          applyRes(res);
+        }
+      });
+    }
+  }
+
+  var boundEvents = false;
+  function initBend(forceReload) {
+    if (!boundEvents) {
+      boundEvents = true;
+      document.querySelectorAll('[data-bend-tab]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          switchBendTab(btn.getAttribute('data-bend-tab'));
+        });
+      });
+      document.getElementById('bendSearchInput').addEventListener('input', function(e) {
+        bendState.searchQuery = e.target.value;
+        renderMatrixTable();
+      });
+      document.getElementById('bendKasSearchInput').addEventListener('input', function(e) {
+        bendState.kasSearch = e.target.value;
+        renderKasTable();
+      });
+      document.getElementById('bendAddKasBtn').addEventListener('click', function() {
+        openKasModal(null);
+      });
+      document.getElementById('bendCreateYearBtn').addEventListener('click', openCreateYearModal);
+    }
+    loadBendWorkspace(bendState.selectedYear, Boolean(forceReload));
+  }
+
+  RT12.registerModule('bend', initBend);
+})();
+</script>

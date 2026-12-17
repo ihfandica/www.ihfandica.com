@@ -1,0 +1,146 @@
+<script>
+(function() {
+  var iuranState = {
+    data: null,
+    selectedYear: ''
+  };
+
+  var FULL_MONTHS = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  function buildStatusBadge(wajib, paid) {
+    if (wajib <= 0) {
+      return '<span class="badge badge-neutral">Non-Peserta</span>';
+    }
+    if (paid >= wajib) {
+      return '<span class="badge badge-success">Lunas</span>';
+    }
+    if (paid > 0) {
+      return '<span class="badge badge-warning">Kurang ' + RT12.formatRupiah(wajib - paid) + '</span>';
+    }
+    return '<span class="badge badge-danger">Belum Bayar</span>';
+  }
+
+  function buildMonthRowsHtml(monthsArr, wajibPerBulan, yearStr) {
+    var html = '';
+    var totalPaid = 0;
+    for (var m = 0; m < 12; m++) {
+      var paid = Number(monthsArr[m]) || 0;
+      totalPaid += paid;
+      html += '<tr>';
+      html += '<td style="font-weight:600;">' + FULL_MONTHS[m] + ' ' + yearStr + '</td>';
+      html += '<td class="text-right mono">' + RT12.formatRupiah(wajibPerBulan) + '</td>';
+      html += '<td class="text-right mono" style="font-weight:600;">' + RT12.formatRupiah(paid) + '</td>';
+      html += '<td class="text-center">' + buildStatusBadge(wajibPerBulan, paid) + '</td>';
+      html += '</tr>';
+    }
+    html += '<tr style="background:var(--bg-elevated);font-weight:700;">';
+    html += '<td>TOTAL ' + yearStr + '</td>';
+    html += '<td class="text-right mono">' + RT12.formatRupiah(wajibPerBulan * 12) + '</td>';
+    html += '<td class="text-right mono">' + RT12.formatRupiah(totalPaid) + '</td>';
+    html += '<td class="text-center mono">' + (wajibPerBulan > 0 ? Math.round((totalPaid / (wajibPerBulan * 12)) * 100) + '%' : '-') + '</td>';
+    html += '</tr>';
+    return html;
+  }
+
+  function renderIuranTables() {
+    if (!iuranState.data) return;
+    var prof = iuranState.data.profile;
+    var yr = iuranState.selectedYear;
+    var yrObj = (iuranState.data.byYear && iuranState.data.byYear[yr]) || {
+      benMonths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      sosMonths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      airMonths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    var wajibAir = Number(prof.wajibAir) || 0;
+    document.getElementById('iuranBenWajibBadge').textContent = 'Wajib: ' + RT12.formatRupiah(prof.wajibBen) + '/bln';
+    document.getElementById('iuranSosWajibBadge').textContent = 'Wajib: ' + RT12.formatRupiah(prof.wajibSos) + '/bln';
+    document.getElementById('iuranAirWajibBadge').textContent = 'Wajib: ' + RT12.formatRupiah(wajibAir) + '/bln';
+
+    document.getElementById('iuranBenTbody').innerHTML = buildMonthRowsHtml(yrObj.benMonths || [], prof.wajibBen, yr);
+    document.getElementById('iuranSosTbody').innerHTML = buildMonthRowsHtml(yrObj.sosMonths || [], prof.wajibSos, yr);
+    document.getElementById('iuranAirTbody').innerHTML = buildMonthRowsHtml(yrObj.airMonths || [], wajibAir, yr);
+  }
+
+  function renderIuranView() {
+    if (!iuranState.data) return;
+    var prof = iuranState.data.profile;
+    document.getElementById('iuranProfileHeading').textContent = 'Paket Iuran Rumah ' + prof.noRumah + ' — ' + prof.nama;
+
+    var items = prof.items || [];
+    var pkgHtml = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.isReserve && it.nominal <= 0) {
+        continue;
+      }
+      pkgHtml += '<div class="pkg-chip' + (it.ikut ? '' : ' inactive') + '">';
+      pkgHtml += '<div>';
+      pkgHtml += '<div class="pkg-name">' + RT12.escHtml(it.label) + '</div>';
+      pkgHtml += '<div class="pkg-kas">Pos ' + RT12.escHtml(it.kas) + ' • ' + (it.ikut ? 'Ikut' : 'Tidak Ikut') + '</div>';
+      pkgHtml += '</div>';
+      pkgHtml += '<div class="pkg-nominal">' + (it.ikut ? RT12.formatRupiah(it.nominal) : 'Rp 0') + '</div>';
+      pkgHtml += '</div>';
+    }
+    document.getElementById('iuranPackageGrid').innerHTML = pkgHtml;
+
+    var years = iuranState.data.years || [];
+    if (!iuranState.selectedYear || years.indexOf(iuranState.selectedYear) === -1) {
+      iuranState.selectedYear = years[0] || String(new Date().getFullYear());
+    }
+    var yearOpts = years.map(function(y) {
+      return { value: y, label: 'Tahun ' + y };
+    });
+    RT12.renderCustomSelect('iuranYearSelect', yearOpts, iuranState.selectedYear, function(val) {
+      iuranState.selectedYear = val;
+      renderIuranTables();
+    });
+
+    renderIuranTables();
+    RT12.refreshIcons();
+  }
+
+  function initIuran(forceReload) {
+    var loader = document.getElementById('iuranLoader');
+    var content = document.getElementById('iuranContent');
+
+    function applyPayload(res) {
+      iuranState.data = res;
+      loader.classList.add('hidden');
+      content.classList.remove('hidden');
+      renderIuranView();
+    }
+
+    if (!forceReload) {
+      RT12.getCachedModule('IURAN_DATA').then(function(cached) {
+        if (cached) {
+          applyPayload(cached);
+        } else {
+          loader.classList.remove('hidden');
+          content.classList.add('hidden');
+          RT12.runServer('getMyDuesData', RT12.state.token).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('IURAN_DATA', res);
+              applyPayload(res);
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      content.classList.add('hidden');
+      RT12.runServer('getMyDuesData', RT12.state.token).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('IURAN_DATA', res);
+          applyPayload(res);
+        }
+      });
+    }
+  }
+
+  RT12.registerModule('iuran', initIuran);
+})();
+</script>

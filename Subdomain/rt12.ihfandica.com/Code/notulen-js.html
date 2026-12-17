@@ -1,0 +1,288 @@
+<script>
+(function() {
+  var notulenState = {
+    items: [],
+    years: [],
+    periods: [],
+    selectedYear: 'ALL',
+    selectedPeriod: 'ALL',
+    search: '',
+    currentPdfBytes: null,
+    zoomScale: 1.25
+  };
+
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  function base64ToUint8Array(base64) {
+    var raw = window.atob(base64);
+    var len = raw.length;
+    var bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) {
+      bytes[i] = raw.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function renderPdfPages(uint8Bytes) {
+    var stage = document.getElementById('pdfStage');
+    if (!stage || !window.pdfjsLib) return;
+    stage.innerHTML = '<div class="loader-box" style="color:#cbd5e1;"><div class="spinner"></div><div>Merender halaman dokumen...</div></div>';
+
+    var userWatermark = RT12.state.user
+      ? ('RUMAH ' + RT12.state.user.noRumah + ' • ' + RT12.state.user.nama.toUpperCase())
+      : 'ARSIP INTERNAL RT 12';
+
+    var loadingTask = window.pdfjsLib.getDocument({ data: uint8Bytes });
+    loadingTask.promise.then(function(pdfDoc) {
+      stage.innerHTML = '';
+      var totalPages = pdfDoc.numPages;
+
+      var renderSequential = function(pageNum) {
+        if (pageNum > totalPages) return;
+        pdfDoc.getPage(pageNum).then(function(page) {
+          var unscaledViewport = page.getViewport({ scale: 1 });
+          var containerW = Math.min(stage.clientWidth - 28, 920);
+          var baseScale = containerW > 0 ? (containerW / unscaledViewport.width) : 1;
+          var finalScale = Math.max(0.6, baseScale * (notulenState.zoomScale / 1.25));
+          var viewport = page.getViewport({ scale: finalScale });
+
+          var shell = document.createElement('div');
+          shell.className = 'pdf-page-shell';
+
+          var canvas = document.createElement('canvas');
+          var ctx = canvas.getContext('2d');
+          var dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = Math.floor(viewport.width) + 'px';
+          canvas.style.height = Math.floor(viewport.height) + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var wmLayer = document.createElement('div');
+          wmLayer.className = 'pdf-watermark-layer';
+          for (var w = 0; w < 4; w++) {
+            var wmText = document.createElement('div');
+            wmText.className = 'pdf-watermark-text';
+            wmText.textContent = userWatermark;
+            wmLayer.appendChild(wmText);
+          }
+
+          shell.appendChild(canvas);
+          shell.appendChild(wmLayer);
+          stage.appendChild(shell);
+
+          page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function() {
+            renderSequential(pageNum + 1);
+          });
+        });
+      };
+
+      renderSequential(1);
+    }).catch(function(err) {
+      stage.innerHTML = '<div class="loader-box" style="color:#f87171;">Gagal menampilkan PDF: ' + RT12.escHtml(err.message) + '</div>';
+    });
+  }
+
+  function openNotulenReader(item) {
+    var overlay = document.getElementById('pdfReaderOverlay');
+    var stage = document.getElementById('pdfStage');
+    document.getElementById('pdfReaderTitle').textContent = item.monthName + ' ' + item.year + ' — ' + item.title;
+    notulenState.zoomScale = 1.25;
+    document.getElementById('pdfZoomLabel').textContent = '100%';
+    overlay.classList.add('open');
+    stage.innerHTML = '<div class="loader-box" style="color:#cbd5e1;"><div class="spinner"></div><div>Mengonversi &amp; menyiapkan dokumen notulen...</div></div>';
+    RT12.refreshIcons();
+
+    var idbKey = 'PDF_BLOB_' + item.id;
+    RT12.IDB.get(idbKey).then(function(cached) {
+      if (cached && cached.base64) {
+        notulenState.currentPdfBytes = base64ToUint8Array(cached.base64);
+        renderPdfPages(notulenState.currentPdfBytes);
+        return;
+      }
+
+      RT12.runServer('getNotulenPdfData', RT12.state.token, item.id)
+        .then(function(res) {
+          if (!res || !res.success || !res.base64) {
+            stage.innerHTML = '<div class="loader-box" style="color:#f87171;">' + RT12.escHtml((res && res.message) || 'Dokumen tidak dapat dibuka.') + '</div>';
+            return;
+          }
+          RT12.IDB.set(idbKey, { stamp: res.updatedStamp, base64: res.base64 });
+          notulenState.currentPdfBytes = base64ToUint8Array(res.base64);
+          renderPdfPages(notulenState.currentPdfBytes);
+        })
+        .catch(function(err) {
+          stage.innerHTML = '<div class="loader-box" style="color:#f87171;">' + RT12.escHtml(err.message) + '</div>';
+        });
+    });
+  }
+
+  function closeNotulenReader() {
+    document.getElementById('pdfReaderOverlay').classList.remove('open');
+    document.getElementById('pdfStage').innerHTML = '';
+    notulenState.currentPdfBytes = null;
+  }
+
+  function renderNotulenCards() {
+    var grid = document.getElementById('notulenGrid');
+    var badge = document.getElementById('notulenCountBadge');
+    if (!grid) return;
+
+    var yrF = notulenState.selectedYear;
+    var prF = notulenState.selectedPeriod;
+    var q = notulenState.search.toLowerCase();
+
+    var filtered = notulenState.items.filter(function(it) {
+      if (yrF !== 'ALL' && it.year !== yrF) return false;
+      if (prF !== 'ALL' && it.periode !== prF) return false;
+      if (q) {
+        var hay = (it.title + ' ' + it.monthName + ' ' + it.year + ' ' + it.periode).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    badge.textContent = filtered.length + ' Dokumen';
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;padding:32px;color:var(--text-muted);">Tidak ada arsip notulen yang sesuai filter.</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var doc = filtered[i];
+      html += '<div class="notulen-card">';
+      html += '<div class="notulen-card-top">';
+      html += '<div class="notulen-doc-icon"><i data-lucide="file-text"></i></div>';
+      html += '<div style="min-width:0;flex:1;">';
+      html += '<div style="margin-bottom:4px;"><span class="badge badge-info">' + RT12.escHtml(doc.monthName + ' ' + doc.year) + '</span></div>';
+      html += '<div class="notulen-title">' + RT12.escHtml(doc.title) + '</div>';
+      html += '<div class="notulen-meta">' + RT12.escHtml(doc.periode) + '</div>';
+      html += '</div></div>';
+      html += '<div class="notulen-card-foot">';
+      html += '<span class="mono" style="font-size:11px;color:var(--text-muted);">Update: ' + RT12.escHtml(doc.updatedAt) + '</span>';
+      html += '<button type="button" class="btn btn-primary btn-sm" data-open-notulen="' + RT12.escHtml(doc.id) + '">';
+      html += '<i data-lucide="eye"></i><span>Baca Notulen</span></button>';
+      html += '</div></div>';
+    }
+    grid.innerHTML = html;
+    RT12.refreshIcons();
+
+    grid.querySelectorAll('[data-open-notulen]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-open-notulen');
+        var found = notulenState.items.find(function(x) { return x.id === id; });
+        if (found) openNotulenReader(found);
+      };
+    });
+  }
+
+  function setupNotulenFilters() {
+    var yearOpts = [{ value: 'ALL', label: 'Semua Tahun' }].concat(
+      (notulenState.years || []).map(function(y) {
+        return { value: y, label: 'Tahun ' + y };
+      })
+    );
+    RT12.renderCustomSelect('notulenYearFilter', yearOpts, notulenState.selectedYear, function(v) {
+      notulenState.selectedYear = v;
+      renderNotulenCards();
+    });
+
+    var perOpts = [{ value: 'ALL', label: 'Semua Periode' }].concat(
+      (notulenState.periods || []).map(function(p) {
+        return { value: p, label: p };
+      })
+    );
+    RT12.renderCustomSelect('notulenPeriodFilter', perOpts, notulenState.selectedPeriod, function(v) {
+      notulenState.selectedPeriod = v;
+      renderNotulenCards();
+    });
+  }
+
+  var boundNotulenEvents = false;
+  function initNotulen(forceReload) {
+    if (!boundNotulenEvents) {
+      boundNotulenEvents = true;
+      document.getElementById('notulenSearchInput').addEventListener('input', function(e) {
+        notulenState.search = e.target.value;
+        renderNotulenCards();
+      });
+      document.getElementById('pdfCloseBtn').addEventListener('click', closeNotulenReader);
+      document.getElementById('pdfZoomInBtn').addEventListener('click', function() {
+        if (!notulenState.currentPdfBytes) return;
+        notulenState.zoomScale = Math.min(2.5, notulenState.zoomScale + 0.25);
+        document.getElementById('pdfZoomLabel').textContent = Math.round((notulenState.zoomScale / 1.25) * 100) + '%';
+        renderPdfPages(notulenState.currentPdfBytes);
+      });
+      document.getElementById('pdfZoomOutBtn').addEventListener('click', function() {
+        if (!notulenState.currentPdfBytes) return;
+        notulenState.zoomScale = Math.max(0.75, notulenState.zoomScale - 0.25);
+        document.getElementById('pdfZoomLabel').textContent = Math.round((notulenState.zoomScale / 1.25) * 100) + '%';
+        renderPdfPages(notulenState.currentPdfBytes);
+      });
+
+      var overlay = document.getElementById('pdfReaderOverlay');
+      overlay.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+      });
+      document.addEventListener('keydown', function(e) {
+        if (!overlay.classList.contains('open')) return;
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'p')) {
+          e.preventDefault();
+        }
+        if (e.key === 'Escape') {
+          closeNotulenReader();
+        }
+      });
+    }
+
+    var loader = document.getElementById('notulenLoader');
+    var grid = document.getElementById('notulenGrid');
+
+    function applyList(res) {
+      notulenState.items = res.items || [];
+      notulenState.years = res.years || [];
+      notulenState.periods = res.periods || [];
+      loader.classList.add('hidden');
+      grid.classList.remove('hidden');
+      setupNotulenFilters();
+      renderNotulenCards();
+    }
+
+    if (!forceReload) {
+      RT12.getCachedModule('NOTULEN_LIST').then(function(cached) {
+        if (cached) {
+          applyList(cached);
+        } else {
+          loader.classList.remove('hidden');
+          grid.classList.add('hidden');
+          RT12.runServer('getNotulenList', RT12.state.token).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('NOTULEN_LIST', res);
+              applyList(res);
+            } else {
+              loader.innerHTML = '<div style="color:var(--danger);">' + RT12.escHtml((res && res.message) || 'Gagal memuat notulen.') + '</div>';
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      grid.classList.add('hidden');
+      RT12.runServer('getNotulenList', RT12.state.token).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('NOTULEN_LIST', res);
+          applyList(res);
+        } else {
+          loader.innerHTML = '<div style="color:var(--danger);">' + RT12.escHtml((res && res.message) || 'Gagal memuat notulen.') + '</div>';
+        }
+      });
+    }
+  }
+
+  RT12.registerModule('notulen', initNotulen);
+})();
+</script>

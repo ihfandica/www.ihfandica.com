@@ -1,0 +1,79 @@
+<div id="iuranLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat rincian iuran rumah Anda...</div>
+</div>
+
+<div id="iuranContent" class="hidden">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+      <div class="card-title">
+        <i data-lucide="home"></i>
+        <span id="iuranProfileHeading">Paket Kepesertaan Iuran Rumah</span>
+      </div>
+      <div id="iuranYearSelect"></div>
+    </div>
+    <div id="iuranPackageGrid" class="iuran-package-grid"></div>
+  </div>
+
+  <div class="iuran-tables-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="landmark"></i><span>Iuran Bendahara</span></div>
+        <span id="iuranBenWajibBadge" class="badge badge-info mono"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th class="text-right">Wajib</th>
+              <th class="text-right">Terbayar</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="iuranBenTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="heart-handshake"></i><span>Iuran Sosial</span></div>
+        <span id="iuranSosWajibBadge" class="badge badge-success mono"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th class="text-right">Wajib</th>
+              <th class="text-right">Terbayar</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="iuranSosTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="droplets"></i><span>Iuran Air</span></div>
+        <span id="iuranAirWajibBadge" class="badge badge-info mono"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th class="text-right">Wajib</th>
+              <th class="text-right">Terbayar</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="iuranAirTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

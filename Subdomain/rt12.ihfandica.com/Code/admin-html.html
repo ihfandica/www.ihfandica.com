@@ -1,0 +1,280 @@
+<div class="tabs-bar">
+  <button type="button" class="tab-btn active" data-admin-tab="warga">
+    <i data-lucide="users"></i>
+    <span>Data Warga &amp; Hak Akses</span>
+  </button>
+  <button type="button" class="tab-btn" data-admin-tab="notif">
+    <i data-lucide="megaphone"></i>
+    <span>Pengumuman Warga</span>
+  </button>
+  <button type="button" class="tab-btn" data-admin-tab="conf">
+    <i data-lucide="sliders"></i>
+    <span>Tarif &amp; Konfigurasi Sistem</span>
+  </button>
+  <button type="button" class="tab-btn" data-admin-tab="logs">
+    <i data-lucide="history"></i>
+    <span>Log Aktivitas</span>
+  </button>
+</div>
+
+<div id="adminLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat panel administrator...</div>
+</div>
+
+<div id="adminTabWarga" class="hidden">
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <div id="adminRoleFilter"></div>
+      <input type="text" id="adminResidentSearch" class="form-input" style="width:220px;" placeholder="Cari no rumah / nama / HP...">
+    </div>
+    <div class="ws-toolbar-right">
+      <button type="button" class="btn btn-secondary btn-sm" id="adminMigratePassBtn">
+        <i data-lucide="lock"></i>
+        <span>Enkripsi Semua Sandi Polos</span>
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" id="adminAddResidentBtn">
+        <i data-lucide="user-plus"></i>
+        <span>Tambah Warga</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;">
+    <div class="table-wrap" style="border:0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>No Rumah</th>
+            <th>Nama Warga</th>
+            <th>Telepon</th>
+            <th>Peran Akses</th>
+            <th class="text-right">Wajib BEN</th>
+            <th class="text-right">Wajib SOS</th>
+            <th class="text-right">Wajib AIR</th>
+            <th class="text-center">Sandi</th>
+            <th class="text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="adminResidentsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="adminTabNotif" class="hidden">
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <div style="font-size:14px;font-weight:700;">Daftar Pengumuman Dashboard Warga</div>
+    </div>
+    <div class="ws-toolbar-right">
+      <button type="button" class="btn btn-primary btn-sm" id="adminAddNotifBtn">
+        <i data-lucide="plus"></i>
+        <span>Buat Pengumuman</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;">
+    <div class="table-wrap" style="border:0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Judul</th>
+            <th>Isi Pesan</th>
+            <th class="text-center">Tipe</th>
+            <th class="text-center">Status</th>
+            <th class="text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="adminNotifTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="adminTabConf" class="hidden">
+  <form id="adminConfForm">
+    <div class="admin-conf-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i data-lucide="settings"></i><span>Identitas, Drive &amp; Saldo Awal</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama RT / Paguyuban</label>
+          <input type="text" id="confNamaRt" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">URL Logo (Raw GitHub)</label>
+          <input type="url" id="confLogoUrl" class="form-input mono" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ID Folder Induk Notulen Google Drive</label>
+          <input type="text" id="confFolderNotulen" class="form-input mono" required>
+        </div>
+        <div class="form-grid-2" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Saldo Awal BEN (Rp)</label>
+            <input type="number" id="confSaldoBen" class="form-input mono" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Saldo Awal SOS (Rp)</label>
+            <input type="number" id="confSaldoSos" class="form-input mono" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Saldo Awal AIR (Rp)</label>
+            <input type="number" id="confSaldoAir" class="form-input mono" step="500">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i data-lucide="coins"></i><span>Master Tarif Iuran Wajib Bulanan</span></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Kas RT — Pos BEN (Rp)</label>
+            <input type="number" id="confTarifKasRt" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Uang Meja — Pos BEN (Rp)</label>
+            <input type="number" id="confTarifMeja" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Uang Arisan — Pos BEN (Rp)</label>
+            <input type="number" id="confTarifArisan" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Keamanan — Pos BEN (Rp)</label>
+            <input type="number" id="confTarifKeamanan" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Iuran Sosial — Pos SOS (Rp)</label>
+            <input type="number" id="confTarifSosial" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Air Tarif 1 — Pos AIR (Rp)</label>
+            <input type="number" id="confTarifAir1" class="form-input mono" min="0" step="500">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Air Tarif 2 — Pos AIR (Rp)</label>
+          <input type="number" id="confTarifAir2" class="form-input mono" min="0" step="500">
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="plus-circle"></i><span>Slot Tarif Cadangan Masa Depan (Aktif Jika Nominal &gt; 0)</span></div>
+      </div>
+
+      <div class="reserve-row-box">
+        <div class="form-grid-2" style="grid-template-columns:2fr 1fr 1fr;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Label Tarif Cadangan Air</label>
+            <input type="text" id="confLabelAirTam" class="form-input">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Nominal (Rp)</label>
+            <input type="number" id="confTarifAirTam" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Masuk Pos Kas</label>
+            <input type="text" class="form-input" value="Kas Air (AIR)" disabled>
+          </div>
+        </div>
+      </div>
+
+      <div class="reserve-row-box">
+        <div class="form-grid-2" style="grid-template-columns:2fr 1fr 1fr;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Label Tarif Tambahan 1</label>
+            <input type="text" id="confLabelTam1" class="form-input">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Nominal (Rp)</label>
+            <input type="number" id="confTarifTam1" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Masuk Pos Kas</label>
+            <div id="confPosTam1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reserve-row-box">
+        <div class="form-grid-2" style="grid-template-columns:2fr 1fr 1fr;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Label Tarif Tambahan 2</label>
+            <input type="text" id="confLabelTam2" class="form-input">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Nominal (Rp)</label>
+            <input type="number" id="confTarifTam2" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Masuk Pos Kas</label>
+            <div id="confPosTam2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reserve-row-box" style="margin-bottom:0;">
+        <div class="form-grid-2" style="grid-template-columns:2fr 1fr 1fr;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Label Tarif Tambahan 3</label>
+            <input type="text" id="confLabelTam3" class="form-input">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Nominal (Rp)</label>
+            <input type="number" id="confTarifTam3" class="form-input mono" min="0" step="500">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Masuk Pos Kas</label>
+            <div id="confPosTam3"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button type="submit" id="adminSaveConfBtn" class="btn btn-primary">
+          <i data-lucide="save"></i>
+          <span>Simpan Semua Konfigurasi</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="adminTabLogs" class="hidden">
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <input type="text" id="adminLogSearch" class="form-input" style="width:260px;" placeholder="Cari pelaku, modul, atau aktivitas...">
+    </div>
+    <div class="ws-toolbar-right">
+      <span class="badge badge-neutral mono" id="adminLogCountBadge">0 Log</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;">
+    <div class="table-wrap" style="border:0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Pelaku</th>
+            <th>Peran</th>
+            <th>Modul</th>
+            <th>Aksi</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="adminLogsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>

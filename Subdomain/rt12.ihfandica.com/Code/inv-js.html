@@ -1,0 +1,311 @@
+<script>
+(function() {
+  var invState = {
+    items: [],
+    categories: [],
+    statusFilter: 'ALL',
+    catFilter: 'ALL',
+    search: ''
+  };
+
+  function canManageInv() {
+    var u = RT12.state.user;
+    if (!u || !u.roles) return false;
+    return Boolean(u.roles.admin || u.roles.bendahara || u.roles.sosial);
+  }
+
+  function renderInvSummary() {
+    var strip = document.getElementById('invSummaryStrip');
+    if (!strip) return;
+    var list = invState.items || [];
+    var totalJenis = list.length;
+    var totalUnit = 0;
+    var layakCount = 0;
+    var tidakLayakCount = 0;
+
+    for (var i = 0; i < list.length; i++) {
+      totalUnit += Number(list[i].jumlah) || 0;
+      if (list[i].isLayak) layakCount++;
+      else tidakLayakCount++;
+    }
+
+    strip.innerHTML = '' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Jenis Barang</span><i data-lucide="package"></i></div>' +
+      '<div class="stat-value">' + totalJenis + '</div>' +
+      '<div class="stat-sub">Total item tercatat</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Total Keseluruhan Unit</span><i data-lucide="layers"></i></div>' +
+      '<div class="stat-value">' + totalUnit + '</div>' +
+      '<div class="stat-sub">Akumulasi kuantitas fisik</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Kondisi Layak</span><i data-lucide="check-circle-2"></i></div>' +
+      '<div class="stat-value" style="color:var(--success);">' + layakCount + '</div>' +
+      '<div class="stat-sub">Item siap pakai</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Tidak Layak</span><i data-lucide="alert-circle"></i></div>' +
+      '<div class="stat-value" style="color:var(--danger);">' + tidakLayakCount + '</div>' +
+      '<div class="stat-sub">Perlu perbaikan / ganti</div>' +
+      '</div>';
+  }
+
+  function openInvModal(existing) {
+    var isEdit = Boolean(existing);
+    var body = '' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nama Barang</label>' +
+      '<input type="text" id="invFormNama" class="form-input" placeholder="Misal: Tenda Lipat, Kursi Plastik..." value="' + RT12.escHtml(isEdit ? existing.nama : '') + '">' +
+      '</div>' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Kategori</label>' +
+      '<input type="text" id="invFormKat" class="form-input" placeholder="Misal: Perlengkapan Acara" value="' + RT12.escHtml(isEdit ? existing.kategori : '') + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Status Kondisi</label>' +
+      '<div id="invModalStatusSelect"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Banyaknya (Jumlah)</label>' +
+      '<input type="number" id="invFormJumlah" class="form-input mono" min="0" value="' + RT12.escHtml(isEdit ? existing.jumlah : 1) + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Satuan</label>' +
+      '<input type="text" id="invFormSatuan" class="form-input" placeholder="Unit / Buah / Set" value="' + RT12.escHtml(isEdit ? existing.satuan : 'Unit') + '">' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Lokasi Penyimpanan</label>' +
+      '<input type="text" id="invFormLokasi" class="form-input" placeholder="Misal: Gudang Pos Kamling" value="' + RT12.escHtml(isEdit ? existing.lokasi : '') + '">' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Keterangan</label>' +
+      '<input type="text" id="invFormKet" class="form-input" placeholder="Catatan kondisi atau kelengkapan..." value="' + RT12.escHtml(isEdit ? existing.keterangan : '') + '">' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="invModalCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="invModalSave">' + (isEdit ? 'Simpan Perubahan' : 'Simpan Barang') + '</button>';
+
+    RT12.openModal(isEdit ? 'Edit Data Inventaris' : 'Tambah Inventaris Baru', body, footer, '480px');
+
+    var selectedStatus = isEdit ? existing.status : 'Layak';
+    RT12.renderCustomSelect('invModalStatusSelect', [
+      { value: 'Layak', label: 'Layak Pakai' },
+      { value: 'Tidak Layak', label: 'Tidak Layak' }
+    ], selectedStatus, function(v) {
+      selectedStatus = v;
+    });
+
+    document.getElementById('invModalCancel').onclick = RT12.closeModal;
+    document.getElementById('invModalSave').onclick = function() {
+      var payload = {
+        id: isEdit ? existing.id : '',
+        nama: document.getElementById('invFormNama').value.trim(),
+        kategori: document.getElementById('invFormKat').value.trim(),
+        jumlah: document.getElementById('invFormJumlah').value,
+        satuan: document.getElementById('invFormSatuan').value.trim(),
+        status: selectedStatus,
+        lokasi: document.getElementById('invFormLokasi').value.trim(),
+        keterangan: document.getElementById('invFormKet').value.trim()
+      };
+      if (!payload.nama) {
+        RT12.toast('Nama barang wajib diisi.', 'error');
+        return;
+      }
+      var btn = document.getElementById('invModalSave');
+      btn.disabled = true;
+      RT12.runServer('saveInventarisItem', RT12.state.token, payload)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            initInv(true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menyimpan.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function confirmDeleteInv(item) {
+    var body = '<p>Hapus barang inventaris <strong>' + RT12.escHtml(item.nama) + '</strong> (' + item.jumlah + ' ' + RT12.escHtml(item.satuan) + ')?</p>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="invDelCancel">Batal</button>' +
+      '<button type="button" class="btn btn-danger" id="invDelConfirm">Ya, Hapus</button>';
+    RT12.openModal('Konfirmasi Hapus Inventaris', body, footer, '400px');
+    document.getElementById('invDelCancel').onclick = RT12.closeModal;
+    document.getElementById('invDelConfirm').onclick = function() {
+      var btn = document.getElementById('invDelConfirm');
+      btn.disabled = true;
+      RT12.runServer('deleteInventarisItem', RT12.state.token, item.id)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            initInv(true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menghapus.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function renderInvTable() {
+    var tbody = document.getElementById('invTbody');
+    if (!tbody) return;
+    var editable = canManageInv();
+    document.getElementById('invAddBtn').classList.toggle('hidden', !editable);
+    document.getElementById('invActionColHead').classList.toggle('hidden', !editable);
+
+    var stF = invState.statusFilter;
+    var catF = invState.catFilter;
+    var q = invState.search.toLowerCase();
+
+    var filtered = (invState.items || []).filter(function(it) {
+      if (stF === 'LAYAK' && !it.isLayak) return false;
+      if (stF === 'TIDAK' && it.isLayak) return false;
+      if (catF !== 'ALL' && it.kategori !== catF) return false;
+      if (q) {
+        var hay = (it.nama + ' ' + it.kategori + ' ' + it.lokasi + ' ' + it.keterangan).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="' + (editable ? 7 : 6) + '" class="text-center" style="padding:26px;color:var(--text-muted);">Belum ada data inventaris yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var item = filtered[i];
+      html += '<tr>';
+      html += '<td style="font-weight:700;">' + RT12.escHtml(item.nama) + '</td>';
+      html += '<td><span class="badge badge-neutral">' + RT12.escHtml(item.kategori) + '</span></td>';
+      html += '<td class="text-right mono" style="font-weight:600;">' + item.jumlah + ' ' + RT12.escHtml(item.satuan) + '</td>';
+      html += '<td class="text-center">' + (item.isLayak ? '<span class="badge badge-success">Layak</span>' : '<span class="badge badge-danger">Tidak Layak</span>') + '</td>';
+      html += '<td>' + RT12.escHtml(item.lokasi || '-') + '</td>';
+      html += '<td style="color:var(--text-secondary);">' + RT12.escHtml(item.keterangan || '-') + '</td>';
+      if (editable) {
+        html += '<td class="text-center"><div style="display:inline-flex;gap:4px;">';
+        html += '<button type="button" class="btn btn-secondary btn-icon btn-sm" data-inv-edit="' + RT12.escHtml(item.id) + '" title="Edit"><i data-lucide="pencil"></i></button>';
+        html += '<button type="button" class="btn btn-danger btn-icon btn-sm" data-inv-del="' + RT12.escHtml(item.id) + '" title="Hapus"><i data-lucide="trash-2"></i></button>';
+        html += '</div></td>';
+      }
+      html += '</tr>';
+    }
+    tbody.innerHTML = html;
+    RT12.refreshIcons();
+
+    if (editable) {
+      tbody.querySelectorAll('[data-inv-edit]').forEach(function(btn) {
+        btn.onclick = function() {
+          var id = btn.getAttribute('data-inv-edit');
+          var found = invState.items.find(function(x) { return x.id === id; });
+          if (found) openInvModal(found);
+        };
+      });
+      tbody.querySelectorAll('[data-inv-del]').forEach(function(btn) {
+        btn.onclick = function() {
+          var id = btn.getAttribute('data-inv-del');
+          var found = invState.items.find(function(x) { return x.id === id; });
+          if (found) confirmDeleteInv(found);
+        };
+      });
+    }
+  }
+
+  function setupInvFilters() {
+    RT12.renderCustomSelect('invStatusFilter', [
+      { value: 'ALL', label: 'Semua Kondisi' },
+      { value: 'LAYAK', label: 'Layak Pakai' },
+      { value: 'TIDAK', label: 'Tidak Layak' }
+    ], invState.statusFilter, function(v) {
+      invState.statusFilter = v;
+      renderInvTable();
+    });
+
+    var catOpts = [{ value: 'ALL', label: 'Semua Kategori' }].concat(
+      (invState.categories || []).map(function(c) {
+        return { value: c, label: c };
+      })
+    );
+    RT12.renderCustomSelect('invCatFilter', catOpts, invState.catFilter, function(v) {
+      invState.catFilter = v;
+      renderInvTable();
+    });
+  }
+
+  var boundInvEvents = false;
+  function initInv(forceReload) {
+    if (!boundInvEvents) {
+      boundInvEvents = true;
+      document.getElementById('invSearchInput').addEventListener('input', function(e) {
+        invState.search = e.target.value;
+        renderInvTable();
+      });
+      document.getElementById('invAddBtn').addEventListener('click', function() {
+        openInvModal(null);
+      });
+    }
+
+    var loader = document.getElementById('invLoader');
+    var content = document.getElementById('invContent');
+
+    function applyData(res) {
+      invState.items = res.items || [];
+      invState.categories = res.categories || [];
+      loader.classList.add('hidden');
+      content.classList.remove('hidden');
+      setupInvFilters();
+      renderInvSummary();
+      renderInvTable();
+    }
+
+    if (!forceReload) {
+      RT12.getCachedModule('INV_DATA').then(function(cached) {
+        if (cached) {
+          applyData(cached);
+        } else {
+          loader.classList.remove('hidden');
+          content.classList.add('hidden');
+          RT12.runServer('getInventarisData', RT12.state.token).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('INV_DATA', res);
+              applyData(res);
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      content.classList.add('hidden');
+      RT12.runServer('getInventarisData', RT12.state.token).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('INV_DATA', res);
+          applyData(res);
+        }
+      });
+    }
+  }
+
+  RT12.registerModule('inv', initInv);
+})();
+</script>

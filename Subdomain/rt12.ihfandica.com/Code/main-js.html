@@ -1,1 +1,661 @@
+<script>
+(function() {
+  var DB_NAME = 'RT12_PORTAL_DB';
+  var DB_VERSION = 1;
+  var STORE_NAME = 'kv_store';
 
+  function openDb() {
+    return new Promise(function(resolve, reject) {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB tidak didukung'));
+        return;
+      }
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = function(e) {
+        resolve(e.target.result);
+      };
+      req.onerror = function() {
+        reject(req.error);
+      };
+    });
+  }
+
+  var IDB = {
+    get: function(key) {
+      return openDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(STORE_NAME, 'readonly');
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.get(key);
+          req.onsuccess = function() {
+            resolve(req.result !== undefined ? req.result : null);
+          };
+          req.onerror = function() {
+            resolve(null);
+          };
+        });
+      }).catch(function() {
+        return null;
+      });
+    },
+    set: function(key, val) {
+      return openDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.put(val, key);
+          req.onsuccess = function() {
+            resolve(true);
+          };
+          req.onerror = function() {
+            resolve(false);
+          };
+        });
+      }).catch(function() {
+        return false;
+      });
+    },
+    del: function(key) {
+      return openDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.delete(key);
+          req.onsuccess = function() {
+            resolve(true);
+          };
+          req.onerror = function() {
+            resolve(false);
+          };
+        });
+      }).catch(function() {
+        return false;
+      });
+    },
+    clearAll: function() {
+      return openDb().then(function(db) {
+        return new Promise(function(resolve) {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.clear();
+          req.onsuccess = function() {
+            resolve(true);
+          };
+          req.onerror = function() {
+            resolve(false);
+          };
+        });
+      }).catch(function() {
+        return false;
+      });
+    }
+  };
+
+  var state = {
+    token: null,
+    user: null,
+    conf: null,
+    version: '0',
+    activeView: 'dash',
+    handlers: {}
+  };
+
+  function bindEl(id, eventName, handler) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener(eventName, handler);
+    }
+  }
+
+  function escHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatRupiah(num) {
+    var n = Number(num) || 0;
+    var prefix = n < 0 ? '-Rp ' : 'Rp ';
+    var absStr = Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return prefix + absStr;
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function toast(message, type) {
+    var stack = document.getElementById('toastStack');
+    if (!stack) return;
+    var el = document.createElement('div');
+    el.className = 'toast-item ' + (type || 'info');
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(function() {
+      if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    }, 3600);
+  }
+
+  function applyTheme(theme) {
+    var t = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    try {
+      localStorage.setItem('rt12_theme', t);
+    } catch (e) {}
+    var iconName = t === 'dark' ? 'sun' : 'moon';
+    var authBtn = document.getElementById('authThemeBtn');
+    var sideBtn = document.getElementById('sideThemeBtn');
+    if (authBtn) {
+      authBtn.innerHTML = '<i data-lucide="' + iconName + '"></i><span>' + (t === 'dark' ? 'Terang' : 'Gelap') + '</span>';
+    }
+    if (sideBtn) {
+      sideBtn.innerHTML = '<i data-lucide="' + iconName + '"></i><span>' + (t === 'dark' ? 'Mode Terang' : 'Mode Gelap') + '</span>';
+    }
+    refreshIcons();
+  }
+
+  function toggleTheme() {
+    var curr = document.documentElement.getAttribute('data-theme');
+    applyTheme(curr === 'dark' ? 'light' : 'dark');
+  }
+
+  function runServer(fnName) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function(resolve, reject) {
+      if (!window.google || !google.script || !google.script.run) {
+        reject(new Error('Koneksi Google Apps Script tidak tersedia.'));
+        return;
+      }
+      var runner = google.script.run
+        .withSuccessHandler(function(res) {
+          resolve(res);
+        })
+        .withFailureHandler(function(err) {
+          var msg = err && err.message ? err.message : String(err);
+          if (msg.indexOf('SESI_TIDAK_VALID') !== -1) {
+            handleForceLogout('Sesi Anda telah berakhir. Silakan masuk kembali.');
+          } else if (msg.indexOf('AKSES_DITOLAK') !== -1) {
+            toast('Anda tidak memiliki hak akses untuk tindakan ini.', 'error');
+          } else {
+            toast('Server error: ' + msg, 'error');
+          }
+          reject(new Error(msg));
+        });
+      runner[fnName].apply(runner, args);
+    });
+  }
+
+  function getCachedModule(moduleKey) {
+    return IDB.get('MOD_' + moduleKey).then(function(entry) {
+      if (entry && String(entry.version) === String(state.version)) {
+        return entry.data;
+      }
+      return null;
+    });
+  }
+
+  function setCachedModule(moduleKey, data) {
+    return IDB.set('MOD_' + moduleKey, {
+      version: String(state.version),
+      data: data
+    });
+  }
+
+  function openModal(title, bodyHtml, footerHtml, maxWidth) {
+    var backdrop = document.getElementById('globalModal');
+    var box = document.getElementById('globalModalBox');
+    document.getElementById('globalModalTitle').textContent = title;
+    document.getElementById('globalModalBody').innerHTML = bodyHtml || '';
+    document.getElementById('globalModalFooter').innerHTML = footerHtml || '';
+    box.style.maxWidth = maxWidth || '500px';
+    backdrop.classList.add('open');
+    refreshIcons();
+  }
+
+  function closeModal() {
+    var backdrop = document.getElementById('globalModal');
+    if (backdrop) {
+      backdrop.classList.remove('open');
+    }
+  }
+
+  function renderCustomSelect(containerId, options, selectedValue, onChange) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var current = options.find(function(o) {
+      return String(o.value) === String(selectedValue);
+    }) || options[0] || { value: '', label: 'Pilih...' };
+
+    var html = '<div class="c-select" data-value="' + escHtml(current.value) + '">';
+    html += '<button type="button" class="c-select-trigger">';
+    html += '<span>' + escHtml(current.label) + '</span>';
+    html += '<i data-lucide="chevron-down"></i>';
+    html += '</button>';
+    html += '<div class="c-select-menu">';
+    for (var i = 0; i < options.length; i++) {
+      var opt = options[i];
+      var isSel = String(opt.value) === String(current.value);
+      html += '<div class="c-select-option' + (isSel ? ' selected' : '') + '" data-val="' + escHtml(opt.value) + '">';
+      html += '<span>' + escHtml(opt.label) + '</span>';
+      if (isSel) {
+        html += '<i data-lucide="check"></i>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+    container.innerHTML = html;
+    refreshIcons();
+
+    var root = container.querySelector('.c-select');
+    var trigger = container.querySelector('.c-select-trigger');
+    trigger.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var wasOpen = root.classList.contains('open');
+      document.querySelectorAll('.c-select.open').forEach(function(el) {
+        el.classList.remove('open');
+      });
+      if (!wasOpen) {
+        root.classList.add('open');
+      }
+    });
+
+    container.querySelectorAll('.c-select-option').forEach(function(optEl) {
+      optEl.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var val = optEl.getAttribute('data-val');
+        root.classList.remove('open');
+        renderCustomSelect(containerId, options, val, onChange);
+        if (typeof onChange === 'function') {
+          onChange(val);
+        }
+      });
+    });
+  }
+
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.c-select.open').forEach(function(el) {
+      el.classList.remove('open');
+    });
+  });
+
+  function updateBrandingAndUserUI() {
+    if (state.conf) {
+      var logo = state.conf.logoUrl;
+      var rtName = state.conf.namaRt || 'RT 12';
+      if (logo) {
+        var authLogo = document.getElementById('authLogoImg');
+        var navLogo = document.getElementById('navLogoImg');
+        if (authLogo) authLogo.src = logo;
+        if (navLogo) navLogo.src = logo;
+      }
+      var authTitle = document.getElementById('authRtTitle');
+      var navTitle = document.getElementById('navRtTitle');
+      if (authTitle) authTitle.textContent = rtName;
+      if (navTitle) navTitle.textContent = rtName;
+    }
+    if (state.user) {
+      var sideHouse = document.getElementById('sideUserHouse');
+      var sideName = document.getElementById('sideUserName');
+      var sideRole = document.getElementById('sideUserRole');
+      if (sideHouse) sideHouse.textContent = state.user.noRumah;
+      if (sideName) sideName.textContent = state.user.nama;
+
+      var roles = state.user.roles || {};
+      var roleTags = [];
+      if (roles.admin) roleTags.push('Admin');
+      if (roles.bendahara && !roles.admin) roleTags.push('Bendahara');
+      if (roles.sosial && !roles.admin) roleTags.push('Sosial');
+      if (roles.air && !roles.admin) roleTags.push('Koordinator Air');
+      if (sideRole) sideRole.textContent = roleTags.length > 0 ? roleTags.join(' • ') : 'Warga';
+
+      var canBend = Boolean(roles.admin || roles.bendahara);
+      var canSos = Boolean(roles.admin || roles.sosial);
+      var canAir = Boolean(roles.admin || roles.air);
+      var canAdmin = Boolean(roles.admin);
+      var hasPengurus = canBend || canSos || canAir || canAdmin;
+
+      var secPengurus = document.getElementById('navPengurusSection');
+      var btnBend = document.getElementById('navBtnBend');
+      var btnSos = document.getElementById('navBtnSos');
+      var btnAir = document.getElementById('navBtnAir');
+      var btnAdmin = document.getElementById('navBtnAdmin');
+
+      if (secPengurus) secPengurus.classList.toggle('hidden', !hasPengurus);
+      if (btnBend) btnBend.classList.toggle('hidden', !canBend);
+      if (btnSos) btnSos.classList.toggle('hidden', !canSos);
+      if (btnAir) btnAir.classList.toggle('hidden', !canAir);
+      if (btnAdmin) btnAdmin.classList.toggle('hidden', !canAdmin);
+    }
+  }
+
+  var VIEW_TITLES = {
+    dash: 'Dashboard Keuangan & Info Warga',
+    iuran: 'Rincian Iuran Saya',
+    notulen: 'Arsip Notulen Rapat RT',
+    inv: 'Inventaris Aset Warga',
+    bend: 'Ruang Kerja Bendahara',
+    sos: 'Ruang Kerja Sosial',
+    air: 'Ruang Kerja Iuran Air',
+    admin: 'Admin & Pengaturan Sistem'
+  };
+
+  function navigateTo(viewName, forceReload) {
+    var allowed = true;
+    var roles = (state.user && state.user.roles) || {};
+    if (viewName === 'bend' && !(roles.admin || roles.bendahara)) allowed = false;
+    if (viewName === 'sos' && !(roles.admin || roles.sosial)) allowed = false;
+    if (viewName === 'air' && !(roles.admin || roles.air)) allowed = false;
+    if (viewName === 'admin' && !roles.admin) allowed = false;
+    if (!allowed) {
+      viewName = 'dash';
+    }
+
+    state.activeView = viewName;
+    document.querySelectorAll('.view-section').forEach(function(sec) {
+      sec.classList.add('hidden');
+    });
+    var target = document.getElementById('view-' + viewName);
+    if (target) {
+      target.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('.nav-item').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
+    });
+
+    var topTitle = document.getElementById('topbarTitle');
+    if (topTitle) {
+      topTitle.textContent = VIEW_TITLES[viewName] || 'Portal RT 12';
+    }
+
+    var layout = document.getElementById('appLayout');
+    if (layout) {
+      if (viewName === 'bend' || viewName === 'sos' || viewName === 'air') {
+        layout.classList.add('is-fullscreen');
+      } else {
+        layout.classList.remove('is-fullscreen');
+      }
+    }
+
+    closeMobileSidebar();
+    refreshIcons();
+
+    if (typeof state.handlers[viewName] === 'function') {
+      state.handlers[viewName](Boolean(forceReload));
+    }
+  }
+
+  function openMobileSidebar() {
+    var sb = document.getElementById('appSidebar');
+    var bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.add('open');
+    if (bd) bd.classList.add('open');
+  }
+
+  function closeMobileSidebar() {
+    var sb = document.getElementById('appSidebar');
+    var bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.remove('open');
+    if (bd) bd.classList.remove('open');
+  }
+
+  function showAppShell() {
+    var authEl = document.getElementById('authScreen');
+    var appEl = document.getElementById('appLayout');
+    if (authEl) authEl.classList.add('hidden');
+    if (appEl) appEl.classList.remove('hidden');
+    updateBrandingAndUserUI();
+    navigateTo('dash', false);
+  }
+
+  function handleForceLogout(msg) {
+    state.token = null;
+    state.user = null;
+    IDB.clearAll();
+    var appEl = document.getElementById('appLayout');
+    var authEl = document.getElementById('authScreen');
+    if (appEl) appEl.classList.add('hidden');
+    if (authEl) authEl.classList.remove('hidden');
+    if (msg) {
+      toast(msg, 'error');
+    }
+  }
+
+  function openChangePasswordModal() {
+    var body = '' +
+      '<form id="formOwnPass" onsubmit="return false;">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Sandi Lama</label>' +
+      '<input type="password" id="ownOldPass" class="form-input" required>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Sandi Baru (Minimal 4 Karakter)</label>' +
+      '<input type="password" id="ownNewPass" class="form-input" minlength="4" required>' +
+      '</div>' +
+      '</form>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="cancelOwnPass">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="saveOwnPass">Simpan Sandi</button>';
+    openModal('Ubah Sandi Akun', body, footer, '400px');
+
+    document.getElementById('cancelOwnPass').onclick = closeModal;
+    document.getElementById('saveOwnPass').onclick = function() {
+      var oldP = document.getElementById('ownOldPass').value.trim();
+      var newP = document.getElementById('ownNewPass').value.trim();
+      if (!oldP || newP.length < 4) {
+        toast('Isi sandi lama dan sandi baru minimal 4 karakter.', 'error');
+        return;
+      }
+      var btn = document.getElementById('saveOwnPass');
+      btn.disabled = true;
+      runServer('changeOwnPassword', state.token, oldP, newP)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            toast(res.message, 'success');
+            closeModal();
+          } else {
+            toast((res && res.message) || 'Gagal mengubah sandi.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function syncWithServer(silent) {
+    if (!state.token) return Promise.resolve();
+    var btn = document.getElementById('syncNowBtn');
+    if (btn) btn.disabled = true;
+    return runServer('checkSyncVersion', state.token, state.version)
+      .then(function(res) {
+        if (btn) btn.disabled = false;
+        if (!res || !res.success) return;
+        var versionChanged = String(res.version) !== String(state.version);
+        state.version = String(res.version);
+        state.user = res.user || state.user;
+        state.conf = res.conf || state.conf;
+        updateBrandingAndUserUI();
+        IDB.set('SESSION_DATA', {
+          token: state.token,
+          user: state.user,
+          conf: state.conf,
+          version: state.version
+        });
+        if (!silent) {
+          toast(versionChanged ? 'Data berhasil diperbarui ke versi terbaru.' : 'Data sudah paling baru.', 'success');
+        }
+        if (versionChanged || !silent) {
+          navigateTo(state.activeView, true);
+        }
+      })
+      .catch(function() {
+        if (btn) btn.disabled = false;
+      });
+  }
+
+  function performLogin() {
+    var inputRumah = document.getElementById('loginNoRumah');
+    var inputSandi = document.getElementById('loginSandi');
+    var btn = document.getElementById('loginSubmitBtn');
+    if (!inputRumah || !inputSandi) return;
+
+    var noRumah = inputRumah.value.trim();
+    var sandi = inputSandi.value.trim();
+    if (!noRumah || !sandi) {
+      toast('Nomor rumah dan sandi wajib diisi.', 'error');
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>Memeriksa akun...</span>';
+    }
+
+    runServer('loginUser', noRumah, sandi)
+      .then(function(res) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="log-in"></i><span>Masuk ke Portal</span>';
+          refreshIcons();
+        }
+        if (!res || !res.success) {
+          toast((res && res.message) || 'Gagal masuk.', 'error');
+          return;
+        }
+        state.token = res.token;
+        state.user = res.user;
+        state.conf = res.conf;
+        state.version = String(res.version || '1');
+        IDB.set('SESSION_DATA', {
+          token: state.token,
+          user: state.user,
+          conf: state.conf,
+          version: state.version
+        });
+        inputSandi.value = '';
+        toast('Selamat datang, ' + state.user.nama, 'success');
+        showAppShell();
+      })
+      .catch(function() {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i data-lucide="log-in"></i><span>Masuk ke Portal</span>';
+          refreshIcons();
+        }
+      });
+  }
+
+  function initApp() {
+    try {
+      var savedTheme = 'light';
+      try {
+        savedTheme = localStorage.getItem('rt12_theme') || 'light';
+      } catch (e) {}
+      applyTheme(savedTheme);
+
+      bindEl('authThemeBtn', 'click', toggleTheme);
+      bindEl('sideThemeBtn', 'click', toggleTheme);
+      bindEl('topbarThemeBtn', 'click', toggleTheme);
+      bindEl('mobileMenuBtn', 'click', openMobileSidebar);
+      bindEl('sidebarBackdrop', 'click', closeMobileSidebar);
+      bindEl('globalModalClose', 'click', closeModal);
+      bindEl('btnChangePass', 'click', openChangePasswordModal);
+      bindEl('exitFullscreenBtn', 'click', function() {
+        navigateTo('dash', false);
+      });
+      bindEl('syncNowBtn', 'click', function() {
+        syncWithServer(false);
+      });
+
+      document.querySelectorAll('.nav-item[data-view]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          navigateTo(btn.getAttribute('data-view'), false);
+        });
+      });
+
+      bindEl('btnLogout', 'click', function() {
+        var tk = state.token;
+        handleForceLogout('Anda telah keluar dari portal.');
+        if (tk) {
+          runServer('logoutUser', tk).catch(function() {});
+        }
+      });
+
+      bindEl('loginSubmitBtn', 'click', function(e) {
+        e.preventDefault();
+        performLogin();
+      });
+
+      bindEl('loginForm', 'submit', function(e) {
+        e.preventDefault();
+        performLogin();
+      });
+
+      var enterHandler = function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          performLogin();
+        }
+      };
+      bindEl('loginNoRumah', 'keydown', enterHandler);
+      bindEl('loginSandi', 'keydown', enterHandler);
+
+      IDB.get('SESSION_DATA').then(function(saved) {
+        if (saved && saved.token && saved.user) {
+          state.token = saved.token;
+          state.user = saved.user;
+          state.conf = saved.conf;
+          state.version = String(saved.version || '1');
+          showAppShell();
+          syncWithServer(true);
+        } else {
+          refreshIcons();
+        }
+      });
+    } catch (initErr) {
+      toast('Gagal memuat aplikasi: ' + initErr.message, 'error');
+    }
+  }
+
+  window.RT12 = {
+    state: state,
+    IDB: IDB,
+    escHtml: escHtml,
+    formatRupiah: formatRupiah,
+    refreshIcons: refreshIcons,
+    toast: toast,
+    runServer: runServer,
+    getCachedModule: getCachedModule,
+    setCachedModule: setCachedModule,
+    openModal: openModal,
+    closeModal: closeModal,
+    renderCustomSelect: renderCustomSelect,
+    navigateTo: navigateTo,
+    syncWithServer: syncWithServer,
+    registerModule: function(viewName, initFn) {
+      state.handlers[viewName] = initFn;
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>

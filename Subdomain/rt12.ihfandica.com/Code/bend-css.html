@@ -1,1 +1,223 @@
+<style>
+.ws-header-banner {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
 
+.ws-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ws-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ws-kpi-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ws-kpi-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+}
+
+.ws-kpi-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ws-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.ws-toolbar-left,
+.ws-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.matrix-wrap {
+  width: 100%;
+  max-height: calc(100dvh - 285px);
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+
+.matrix-table th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-weight: 700;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.matrix-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.matrix-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 12;
+  background-color: var(--bg-surface);
+}
+
+.matrix-table th.matrix-sticky-col {
+  z-index: 20;
+  background-color: var(--bg-elevated);
+}
+
+.matrix-house-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 185px;
+  max-width: 230px;
+}
+
+.matrix-house-tag {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.matrix-resident-info {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.matrix-resident-name {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matrix-resident-wajib {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.m-cell-btn {
+  width: 100%;
+  min-width: 68px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.m-cell-btn:hover {
+  border-color: var(--accent);
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.m-cell-btn.paid-full {
+  background-color: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+
+.m-cell-btn.paid-partial {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.m-cell-btn.non-peserta {
+  opacity: 0.45;
+}
+
+.cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.cat-chip-btn {
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.cat-chip-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+</style>

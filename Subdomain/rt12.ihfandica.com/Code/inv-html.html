@@ -1,0 +1,41 @@
+<div id="invLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat daftar inventaris RT...</div>
+</div>
+
+<div id="invContent" class="hidden">
+  <div class="inv-summary-strip" id="invSummaryStrip"></div>
+
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <div id="invStatusFilter"></div>
+      <div id="invCatFilter"></div>
+      <input type="text" id="invSearchInput" class="form-input" style="width:220px;" placeholder="Cari nama barang / lokasi...">
+    </div>
+    <div class="ws-toolbar-right">
+      <button type="button" class="btn btn-primary btn-sm hidden" id="invAddBtn">
+        <i data-lucide="plus"></i>
+        <span>Tambah Inventaris</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;">
+    <div class="table-wrap" style="border:0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nama Barang</th>
+            <th>Kategori</th>
+            <th class="text-right">Banyaknya</th>
+            <th class="text-center">Status Kondisi</th>
+            <th>Lokasi Simpan</th>
+            <th>Keterangan</th>
+            <th id="invActionColHead" class="text-center hidden">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="invTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>

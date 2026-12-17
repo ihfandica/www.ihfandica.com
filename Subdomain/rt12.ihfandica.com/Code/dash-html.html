@@ -1,1 +1,69 @@
+<div id="dashNotifContainer" class="dash-notif-list"></div>
 
+<div class="my-dues-strip" id="dashMyDuesStrip"></div>
+
+<div class="dash-toolbar">
+  <div>
+    <div style="font-size:15px;font-weight:700;">Ringkasan Keuangan Warga</div>
+    <div style="font-size:12px;color:var(--text-muted);">Pilih tahun dan bulan untuk melihat agregasi pemasukan dan pengeluaran</div>
+  </div>
+  <div class="dash-filters">
+    <div id="dashYearSelect"></div>
+    <div id="dashMonthSelect"></div>
+  </div>
+</div>
+
+<div id="dashLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat data keuangan RT...</div>
+</div>
+
+<div id="dashMainContent" class="hidden">
+  <div class="stat-grid" id="dashStatGrid"></div>
+
+  <div class="pie-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="pie-chart"></i><span>Komposisi Saldo Kas Aktif</span></div>
+      </div>
+      <div id="pieSaldoContainer" class="pie-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="arrow-left-right"></i><span>Pemasukan vs Pengeluaran</span></div>
+      </div>
+      <div id="pieFlowContainer" class="pie-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i data-lucide="layers"></i><span>Rincian Kategori Pengeluaran</span></div>
+      </div>
+      <div id="pieExpenseContainer" class="pie-wrap"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i data-lucide="calendar-range"></i><span id="dashTableTitle">Rekapitulasi Bulanan</span></div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bulan</th>
+            <th class="text-right">Masuk BEN</th>
+            <th class="text-right">Keluar BEN</th>
+            <th class="text-right">Masuk SOS</th>
+            <th class="text-right">Keluar SOS</th>
+            <th class="text-right">Masuk AIR</th>
+            <th class="text-right">Keluar AIR</th>
+            <th class="text-right">Surplus / Defisit</th>
+          </tr>
+        </thead>
+        <tbody id="dashMonthlyTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
