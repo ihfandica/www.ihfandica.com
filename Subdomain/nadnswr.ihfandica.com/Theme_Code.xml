@@ -1,1 +1,1819 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:js='false' b:layoutsVersion='3' dir='ltr' lang='id' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <meta charset='UTF-8'/>
+  <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
+  <meta content='Narendra Arun Daniswara' name='description'/>
+  <meta content='#dceeff' id='meta-theme-color' name='theme-color'/>
+  <meta content='noindex, nofollow' name='robots'/>
+  <title>Narendra Arun Daniswara</title>
 
+  <script type='text/javascript'>
+  //<![CDATA[
+  (function () {
+    try {
+      var loc = window.location;
+      if (loc.search && /[?&]m=[01](?:&|$)/.test(loc.search)) {
+        var cleanSearch = loc.search
+          .replace(/([?&])m=[01]&/g, '$1')
+          .replace(/[?&]m=[01]$/g, '');
+        if (cleanSearch === '?') {
+          cleanSearch = '';
+        }
+        var cleanUrl = loc.pathname + cleanSearch + (loc.hash || '');
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, document.title, cleanUrl);
+        }
+      }
+    } catch (e) {}
+
+    var mode = 'auto';
+    try {
+      var saved = window.localStorage.getItem('narendra_theme_mode_v2');
+      if (saved === 'auto' || saved === 'light' || saved === 'dark') {
+        mode = saved;
+      }
+    } catch (e) {}
+
+    var isDark = false;
+    if (mode === 'dark') {
+      isDark = true;
+    } else if (mode === 'auto') {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          isDark = true;
+        }
+      } catch (e) {}
+    }
+
+    var resolved = isDark ? 'dark' : 'light';
+    var root = document.documentElement;
+    root.setAttribute('data-theme', resolved);
+    root.setAttribute('data-theme-mode', mode);
+    root.className = root.className.replace(/\btheme-(dark|light)\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    root.className = (root.className ? root.className + ' ' : '') + 'theme-' + resolved;
+
+    var meta = document.getElementById('meta-theme-color');
+    if (meta) {
+      meta.setAttribute('content', resolved === 'dark' ? '#070d1f' : '#dceeff');
+    }
+  })();
+  //]]>
+  </script>
+
+  <link href='https://fonts.googleapis.com' rel='preconnect'/>
+  <link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
+  <link href='https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&amp;family=Fredoka:wght@500;600;700&amp;family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Noto+Sans+Javanese:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Scheherazade+New:wght@400;600;700&amp;display=swap' rel='stylesheet'/>
+
+  <b:skin><![CDATA[
+    :root {
+      color-scheme: light;
+      --bg-base: #eef5ff;
+      --bg-gradient:
+        radial-gradient(ellipse 80% 55% at 15% 8%, rgba(255, 224, 178, 0.85) 0%, rgba(255, 224, 178, 0) 65%),
+        radial-gradient(ellipse 70% 50% at 88% 14%, rgba(186, 230, 253, 0.9) 0%, rgba(186, 230, 253, 0) 65%),
+        radial-gradient(ellipse 65% 55% at 78% 72%, rgba(221, 214, 254, 0.65) 0%, rgba(221, 214, 254, 0) 65%),
+        radial-gradient(ellipse 75% 55% at 18% 82%, rgba(254, 215, 170, 0.55) 0%, rgba(254, 215, 170, 0) 65%),
+        linear-gradient(170deg, #e0f0ff 0%, #f5f9ff 38%, #fff6ea 72%, #eef0ff 100%);
+
+      --text-main: #1b2840;
+      --text-soft: #43536d;
+      --text-muted: #5d6d86;
+
+      --glass-bg: rgba(255, 255, 255, 0.62);
+      --glass-bg-strong: rgba(255, 255, 255, 0.8);
+      --glass-border: rgba(255, 255, 255, 0.9);
+      --glass-border-subtle: rgba(148, 175, 215, 0.36);
+      --glass-shadow: 0 20px 50px rgba(34, 62, 114, 0.09), 0 4px 14px rgba(34, 62, 114, 0.04);
+      --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+      --switcher-active-bg: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #7c3aed 100%);
+      --switcher-active-color: #ffffff;
+      --switcher-active-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+
+      --accent-gold: #c26d07;
+      --accent-gold-bright: #f59e0b;
+      --accent-sky: #0284c7;
+      --accent-teal: #0f766e;
+      --accent-violet: #6d28d9;
+      --accent-rose: #be123c;
+
+      --arabic-color: #0e2a47;
+      --basmalah-box-bg: linear-gradient(145deg, rgba(255, 252, 244, 0.9), rgba(240, 249, 255, 0.82));
+      --basmalah-box-border: rgba(217, 119, 6, 0.24);
+      --basmalah-box-shadow: 0 10px 28px rgba(34, 62, 114, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --basmalah-shadow: 0 2px 10px rgba(217, 119, 6, 0.16);
+
+      --jv-color: #163a5f;
+      --jv-bg: linear-gradient(145deg, rgba(255, 251, 235, 0.94), rgba(224, 242, 254, 0.86));
+      --jv-border: rgba(217, 119, 6, 0.34);
+
+      --name-grad: linear-gradient(135deg, #0f2942 0%, #0369a1 52%, #7c3aed 100%);
+      --progress-grad: linear-gradient(90deg, #38bdf8 0%, #f59e0b 55%, #a855f7 100%);
+
+      --quote-quran-bg: linear-gradient(150deg, rgba(240, 253, 250, 0.84), rgba(255, 251, 235, 0.8));
+      --quote-quran-border: rgba(15, 118, 110, 0.28);
+
+      --quote-veda-bg: linear-gradient(145deg, rgba(245, 243, 255, 0.84), rgba(255, 255, 255, 0.74));
+      --quote-veda-border: rgba(109, 40, 217, 0.22);
+      --quote-veda-bar: linear-gradient(180deg, #7c3aed, #38bdf8);
+
+      --quote-rumi-bg: linear-gradient(145deg, rgba(255, 247, 237, 0.86), rgba(255, 255, 255, 0.76));
+      --quote-rumi-border: rgba(217, 119, 6, 0.25);
+      --quote-rumi-bar: linear-gradient(180deg, #f59e0b, #ea580c);
+
+      --quote-caknun-bg: linear-gradient(145deg, rgba(240, 249, 255, 0.88), rgba(255, 255, 255, 0.74));
+      --quote-caknun-border: rgba(2, 132, 199, 0.24);
+      --quote-caknun-bar: linear-gradient(180deg, #0284c7, #06b6d4);
+
+      --quote-hadith-bg: linear-gradient(155deg, rgba(255, 251, 235, 0.88), rgba(240, 249, 255, 0.84));
+      --quote-hadith-border: rgba(217, 119, 6, 0.34);
+
+      --highlight-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.76) 0%, rgba(224, 242, 254, 0.76) 100%);
+      --highlight-border: rgba(217, 119, 6, 0.35);
+
+      --insight-bg: rgba(255, 241, 242, 0.72);
+      --insight-border: rgba(190, 18, 60, 0.22);
+
+      --greeting-bg: rgba(224, 242, 254, 0.75);
+      --greeting-border: rgba(14, 165, 233, 0.28);
+
+      --cloud-color: rgba(255, 255, 255, 0.75);
+      --particle-1: #d97706;
+      --particle-2: #0284c7;
+      --particle-3: #8b5cf6;
+      --particle-moon: #e59b13;
+      --wave-1: rgba(56, 189, 248, 0.16);
+      --wave-2: rgba(251, 191, 36, 0.14);
+      --wave-3: rgba(129, 140, 248, 0.14);
+      --ornament-gold: #d97706;
+
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+      --font-display: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-quote: 'Lora', Georgia, serif;
+      --font-arabic-ornate: 'Amiri', 'Scheherazade New', serif;
+      --font-arabic-quran: 'Scheherazade New', 'Amiri', serif;
+      --font-javanese: 'Noto Sans Javanese', sans-serif;
+    }
+
+    html[data-theme='dark'],
+    html.theme-dark,
+    body.theme-dark {
+      color-scheme: dark;
+      --bg-base: #060b18;
+      --bg-gradient:
+        radial-gradient(ellipse 75% 50% at 14% 10%, rgba(49, 46, 129, 0.58) 0%, rgba(49, 46, 129, 0) 65%),
+        radial-gradient(ellipse 70% 50% at 86% 12%, rgba(14, 116, 144, 0.38) 0%, rgba(14, 116, 144, 0) 65%),
+        radial-gradient(ellipse 65% 55% at 75% 75%, rgba(88, 28, 135, 0.36) 0%, rgba(88, 28, 135, 0) 65%),
+        radial-gradient(ellipse 65% 50% at 22% 84%, rgba(146, 64, 14, 0.24) 0%, rgba(146, 64, 14, 0) 65%),
+        linear-gradient(170deg, #060b19 0%, #0b142c 42%, #131838 78%, #091026 100%);
+
+      --text-main: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --glass-bg: rgba(15, 25, 52, 0.58);
+      --glass-bg-strong: rgba(18, 30, 62, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-subtle: rgba(148, 163, 184, 0.2);
+      --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), 0 4px 16px rgba(0, 0, 0, 0.28);
+      --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+      --switcher-active-bg: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+      --switcher-active-color: #ffffff;
+      --switcher-active-shadow: 0 6px 18px rgba(99, 102, 241, 0.38);
+
+      --accent-gold: #fcd34d;
+      --accent-gold-bright: #fbbf24;
+      --accent-sky: #7dd3fc;
+      --accent-teal: #5eead4;
+      --accent-violet: #c4b5fd;
+      --accent-rose: #fda4af;
+
+      --arabic-color: #fef3c7;
+      --basmalah-box-bg: linear-gradient(145deg, rgba(30, 41, 78, 0.76), rgba(16, 38, 66, 0.7));
+      --basmalah-box-border: rgba(252, 211, 77, 0.28);
+      --basmalah-box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --basmalah-shadow: 0 0 16px rgba(252, 211, 77, 0.24);
+
+      --jv-color: #fde68a;
+      --jv-bg: linear-gradient(145deg, rgba(30, 41, 78, 0.92), rgba(20, 48, 72, 0.88));
+      --jv-border: rgba(252, 211, 77, 0.38);
+
+      --name-grad: linear-gradient(135deg, #f8fafc 0%, #7dd3fc 52%, #c4b5fd 100%);
+      --progress-grad: linear-gradient(90deg, #7dd3fc 0%, #fcd34d 55%, #c4b5fd 100%);
+
+      --quote-quran-bg: linear-gradient(150deg, rgba(13, 45, 52, 0.7), rgba(25, 32, 58, 0.74));
+      --quote-quran-border: rgba(94, 234, 212, 0.28);
+
+      --quote-veda-bg: linear-gradient(145deg, rgba(38, 28, 72, 0.7), rgba(18, 27, 54, 0.74));
+      --quote-veda-border: rgba(196, 181, 253, 0.28);
+      --quote-veda-bar: linear-gradient(180deg, #a78bfa, #7dd3fc);
+
+      --quote-rumi-bg: linear-gradient(145deg, rgba(48, 32, 24, 0.68), rgba(22, 28, 56, 0.76));
+      --quote-rumi-border: rgba(252, 211, 77, 0.28);
+      --quote-rumi-bar: linear-gradient(180deg, #fbbf24, #fb923c);
+
+      --quote-caknun-bg: linear-gradient(145deg, rgba(16, 40, 68, 0.74), rgba(20, 26, 54, 0.76));
+      --quote-caknun-border: rgba(125, 211, 252, 0.28);
+      --quote-caknun-bar: linear-gradient(180deg, #38bdf8, #5eead4);
+
+      --quote-hadith-bg: linear-gradient(155deg, rgba(42, 34, 26, 0.74), rgba(16, 36, 62, 0.76));
+      --quote-hadith-border: rgba(252, 211, 77, 0.36);
+
+      --highlight-bg: linear-gradient(135deg, rgba(120, 53, 15, 0.3) 0%, rgba(12, 74, 110, 0.38) 100%);
+      --highlight-border: rgba(252, 211, 77, 0.34);
+
+      --insight-bg: rgba(76, 29, 50, 0.42);
+      --insight-border: rgba(253, 164, 175, 0.3);
+
+      --greeting-bg: rgba(56, 189, 248, 0.14);
+      --greeting-border: rgba(125, 211, 252, 0.3);
+
+      --cloud-color: rgba(148, 163, 215, 0.08);
+      --particle-1: #fde68a;
+      --particle-2: #7dd3fc;
+      --particle-3: #c4b5fd;
+      --particle-moon: #fcd34d;
+      --wave-1: rgba(56, 189, 248, 0.09);
+      --wave-2: rgba(251, 191, 36, 0.07);
+      --wave-3: rgba(167, 139, 250, 0.09);
+      --ornament-gold: #fcd34d;
+    }
+
+    #navbar-iframe,
+    .navbar,
+    .quickedit,
+    .widget-item-control,
+    .blogger-system-hidden {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-body);
+      font-size: clamp(0.97rem, 1.05vw + 0.56rem, 1.07rem);
+      line-height: 1.88;
+      color: var(--text-main);
+      background-color: var(--bg-base);
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 0.45s ease, color 0.35s ease;
+    }
+
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3.5px;
+      width: 0%;
+      background: var(--progress-grad);
+      z-index: 90;
+      border-radius: 0 999px 999px 0;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+      transition: width 0.08s linear;
+    }
+
+    .sky-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      background-color: var(--bg-base);
+      background-image: var(--bg-gradient);
+      transition: background-color 0.45s ease;
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      opacity: 0.48;
+      will-change: transform;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: clamp(220px, 34vw, 440px);
+      height: clamp(220px, 34vw, 440px);
+      top: -80px;
+      left: -60px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.45), rgba(251, 191, 36, 0) 70%);
+    }
+
+    .orb-2 {
+      width: clamp(200px, 30vw, 390px);
+      height: clamp(200px, 30vw, 390px);
+      top: 32%;
+      right: -90px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.42), rgba(56, 189, 248, 0) 70%);
+      animation-duration: 22s;
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: clamp(240px, 36vw, 460px);
+      height: clamp(240px, 36vw, 460px);
+      bottom: -90px;
+      left: 22%;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.34), rgba(167, 139, 250, 0) 70%);
+      animation-duration: 26s;
+      animation-delay: -11s;
+    }
+
+    .css-cloud {
+      position: absolute;
+      background: var(--cloud-color);
+      border-radius: 999px;
+      transition: background 0.5s ease;
+      animation: driftCloud 46s linear infinite;
+    }
+
+    .css-cloud::before,
+    .css-cloud::after {
+      content: '';
+      position: absolute;
+      background: var(--cloud-color);
+      border-radius: 50%;
+      transition: background 0.5s ease;
+    }
+
+    .cloud-a {
+      width: 140px;
+      height: 40px;
+      top: 12%;
+      left: -180px;
+      opacity: 0.78;
+    }
+    .cloud-a::before { width: 58px; height: 58px; top: -28px; left: 24px; }
+    .cloud-a::after { width: 44px; height: 44px; top: -18px; right: 26px; }
+
+    .cloud-b {
+      width: 110px;
+      height: 32px;
+      top: 46%;
+      left: -160px;
+      opacity: 0.55;
+      animation-duration: 62s;
+      animation-delay: -24s;
+    }
+    .cloud-b::before { width: 46px; height: 46px; top: -22px; left: 18px; }
+    .cloud-b::after { width: 34px; height: 34px; top: -14px; right: 18px; }
+
+    .cloud-c {
+      width: 165px;
+      height: 44px;
+      bottom: 20%;
+      left: -210px;
+      opacity: 0.5;
+      animation-duration: 54s;
+      animation-delay: -38s;
+    }
+    .cloud-c::before { width: 66px; height: 66px; top: -32px; left: 30px; }
+    .cloud-c::after { width: 50px; height: 50px; top: -22px; right: 30px; }
+
+    .sky-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .sky-particle {
+      position: absolute;
+      top: -40px;
+      left: var(--p-left, 50%);
+      width: var(--p-size, 16px);
+      height: var(--p-size, 16px);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: fallParticle var(--p-dur, 16s) linear var(--p-delay, 0s) infinite;
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+
+    .sky-particle.tone-gold { color: var(--particle-1); }
+    .sky-particle.tone-sky { color: var(--particle-2); }
+    .sky-particle.tone-violet { color: var(--particle-3); }
+    .sky-particle.tone-moon { color: var(--particle-moon); }
+
+    .sky-particle svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .top-control-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      position: relative;
+      z-index: 40;
+    }
+
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+    }
+
+    .theme-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-soft);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .theme-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .theme-btn span {
+      pointer-events: none;
+    }
+
+    .theme-btn:hover {
+      color: var(--text-main);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-btn.is-active {
+      background: var(--switcher-active-bg);
+      color: var(--switcher-active-color);
+      box-shadow: var(--switcher-active-shadow);
+    }
+
+    .theme-btn:focus-visible,
+    .scroll-top-btn:focus-visible {
+      outline: 2px solid var(--accent-sky);
+      outline-offset: 2px;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      bottom: clamp(16px, 3vw, 26px);
+      right: clamp(14px, 2.5vw, 24px);
+      z-index: 80;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+      color: var(--text-main);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.3s ease;
+    }
+
+    .scroll-top-btn.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .scroll-top-btn:hover {
+      transform: translateY(-3px);
+      color: var(--accent-sky);
+    }
+
+    .scroll-top-btn svg {
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(18px, 4vw, 38px) clamp(14px, 3.6vw, 26px) clamp(88px, 12vw, 132px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(18px, 3vw, 26px);
+    }
+
+    .glass-card {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(165%);
+      -webkit-backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+      padding: clamp(24px, 4.4vw, 44px) clamp(20px, 4.6vw, 46px);
+      overflow: hidden;
+      transition: background 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 45%, rgba(251, 191, 36, 0.12));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .hero-card {
+      text-align: center;
+      padding-top: clamp(32px, 5vw, 52px);
+      padding-bottom: clamp(28px, 4.6vw, 44px);
+    }
+
+    .corner-ornament {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.4s ease, color 0.4s ease;
+    }
+
+    .corner-tl {
+      top: 16px;
+      left: 16px;
+      width: 28px;
+      height: 28px;
+      color: var(--accent-violet);
+      animation: twinkleSoft 4.8s ease-in-out infinite;
+    }
+
+    .corner-tr {
+      top: 16px;
+      right: 16px;
+      width: 26px;
+      height: 26px;
+      color: var(--accent-gold);
+      animation: glidePlane 6s ease-in-out infinite;
+    }
+
+    .basmalah-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: clamp(18px, 2.8vw, 24px) auto clamp(14px, 2.6vw, 22px);
+      width: 100%;
+    }
+
+    .basmalah-frame {
+      width: 100%;
+      max-width: 600px;
+      min-height: clamp(74px, 14vw, 114px);
+      padding: clamp(12px, 2.4vw, 20px) clamp(14px, 3vw, 26px);
+      border-radius: 24px;
+      background: var(--basmalah-box-bg);
+      border: 1px solid var(--basmalah-box-border);
+      box-shadow: var(--basmalah-box-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background 0.45s ease, border-color 0.45s ease;
+    }
+
+    .basmalah-glyph {
+      font-family: var(--font-arabic-ornate);
+      font-size: clamp(1.3rem, 5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.5;
+      direction: rtl;
+      unicode-bidi: isolate;
+      display: inline-block;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 0.22em 0.6em;
+      color: var(--arabic-color);
+      filter: drop-shadow(var(--basmalah-shadow));
+      letter-spacing: 0;
+    }
+
+    .sky-emblem {
+      width: clamp(140px, 28vw, 190px);
+      height: clamp(60px, 12vw, 82px);
+      margin: 0 auto clamp(8px, 2vw, 12px);
+      display: block;
+    }
+
+    .emblem-sun-group,
+    .emblem-moon-group {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+      transform-origin: 110px 58px;
+    }
+
+    html[data-theme='light'] .emblem-sun-group,
+    html.theme-light .emblem-sun-group {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    html[data-theme='light'] .emblem-moon-group,
+    html.theme-light .emblem-moon-group {
+      opacity: 0;
+      transform: translateY(16px) scale(0.7);
+    }
+    html[data-theme='dark'] .emblem-sun-group,
+    html.theme-dark .emblem-sun-group {
+      opacity: 0;
+      transform: translateY(18px) scale(0.7);
+    }
+    html[data-theme='dark'] .emblem-moon-group,
+    html.theme-dark .emblem-moon-group {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .greeting-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: var(--greeting-bg);
+      border: 1px solid var(--greeting-border);
+      font-family: var(--font-display);
+      font-size: clamp(0.96rem, 1.6vw, 1.08rem);
+      font-weight: 500;
+      color: var(--accent-sky);
+      margin-bottom: clamp(12px, 2vw, 16px);
+    }
+
+    .greeting-pill svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .hero-name {
+      font-family: var(--font-display);
+      font-size: clamp(1.58rem, 4.3vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.28;
+      margin-bottom: clamp(14px, 2.6vw, 20px);
+      color: var(--text-main);
+      background: var(--name-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nickname-line {
+      font-size: clamp(0.95rem, 1.3vw + 0.5rem, 1.05rem);
+      color: var(--text-soft);
+      line-height: 2.25;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .name-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 12px;
+      margin: 2px 0;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.96em;
+      line-height: 1.62;
+      border: 1px solid transparent;
+      vertical-align: baseline;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .name-pill:hover {
+      transform: translateY(-2px);
+    }
+
+    .pill-1 { background: rgba(14, 165, 233, 0.14); border-color: rgba(14, 165, 233, 0.34); color: var(--accent-sky); }
+    .pill-2 { background: rgba(244, 63, 94, 0.13); border-color: rgba(244, 63, 94, 0.3); color: var(--accent-rose); }
+    .pill-3 { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.36); color: var(--accent-gold); }
+    .pill-4 { background: rgba(20, 184, 166, 0.15); border-color: rgba(20, 184, 166, 0.34); color: var(--accent-teal); }
+    .pill-5 { background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.34); color: var(--accent-violet); }
+
+    .ornament-divider {
+      width: min(240px, 68%);
+      height: 20px;
+      display: block;
+      margin: clamp(18px, 3vw, 24px) auto 0;
+      color: var(--ornament-gold);
+      opacity: 0.82;
+    }
+
+    .card-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: clamp(14px, 2.2vw, 18px);
+      color: var(--accent-sky);
+    }
+
+    .card-badge-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border-subtle);
+      flex-shrink: 0;
+    }
+
+    .card-badge-icon svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .card-badge-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--glass-border-subtle), transparent);
+    }
+
+    .story-p {
+      color: var(--text-main);
+      margin-bottom: clamp(16px, 2.4vw, 22px);
+      text-align: justify;
+      text-justify: inter-word;
+      text-align-last: left;
+      overflow-wrap: break-word;
+      hyphens: none;
+    }
+
+    .story-p:last-child {
+      margin-bottom: 0;
+    }
+
+    .arabic-quran {
+      font-family: var(--font-arabic-quran);
+      font-size: clamp(1.62rem, 4.1vw, 2.28rem);
+      font-weight: 400;
+      line-height: 2.45;
+      direction: rtl;
+      text-align: center;
+      color: var(--arabic-color);
+      unicode-bidi: isolate;
+      margin-bottom: 14px;
+      word-spacing: 0.06em;
+    }
+
+    .arabic-hadith {
+      font-family: var(--font-arabic-quran);
+      font-size: clamp(1.75rem, 4.6vw, 2.5rem);
+      font-weight: 400;
+      line-height: 2.45;
+      direction: rtl;
+      text-align: center;
+      color: var(--arabic-color);
+      unicode-bidi: isolate;
+      margin-bottom: 14px;
+      word-spacing: 0.06em;
+    }
+
+    .salla {
+      font-family: var(--font-arabic-quran);
+      font-size: 1.48em;
+      font-weight: 400;
+      line-height: 1;
+      vertical-align: middle;
+      display: inline-block;
+      margin: 0 3px;
+      color: var(--accent-gold);
+      font-style: normal;
+      unicode-bidi: isolate;
+    }
+
+    .jv-tile {
+      font-family: var(--font-javanese);
+      font-size: 1.38em;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--jv-color);
+      background: var(--jv-bg);
+      border: 1px solid var(--jv-border);
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.02em;
+      height: 1.88em;
+      padding: 0 0.4em;
+      margin: 0 2px;
+      vertical-align: middle;
+      box-shadow: 0 6px 16px rgba(15, 41, 66, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      unicode-bidi: isolate;
+    }
+
+    .quote-box {
+      position: relative;
+      border-radius: var(--radius-md);
+      padding: clamp(20px, 3.6vw, 30px) clamp(20px, 3.8vw, 32px);
+      margin: clamp(18px, 3vw, 24px) 0;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 30px rgba(15, 32, 68, 0.06);
+      overflow: hidden;
+    }
+
+    .quote-box.has-accent-bar {
+      padding-left: clamp(24px, 4.2vw, 36px);
+    }
+
+    .quote-box.has-accent-bar::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 4.5px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .quote-mark-svg {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    .quote-quran {
+      background: var(--quote-quran-bg);
+      border: 1px solid var(--quote-quran-border);
+      text-align: center;
+    }
+
+    .quote-quran::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 3px;
+      border-radius: 0 0 99px 99px;
+      background: linear-gradient(90deg, transparent, var(--accent-teal), var(--accent-gold-bright), transparent);
+    }
+
+    .quote-veda {
+      background: var(--quote-veda-bg);
+      border: 1px solid var(--quote-veda-border);
+      color: var(--text-main);
+    }
+    .quote-veda::before { background: var(--quote-veda-bar); }
+    .quote-veda .quote-mark-svg { color: var(--accent-violet); }
+
+    .quote-rumi {
+      background: var(--quote-rumi-bg);
+      border: 1px solid var(--quote-rumi-border);
+    }
+    .quote-rumi::before { background: var(--quote-rumi-bar); }
+    .quote-rumi .quote-mark-svg { color: var(--accent-gold); }
+
+    .quote-caknun {
+      background: var(--quote-caknun-bg);
+      border: 1px solid var(--quote-caknun-border);
+    }
+    .quote-caknun::before { background: var(--quote-caknun-bar); }
+    .quote-caknun .quote-mark-svg { color: var(--accent-sky); }
+
+    .quote-hadith {
+      background: var(--quote-hadith-bg);
+      border: 1px solid var(--quote-hadith-border);
+      text-align: center;
+      padding: clamp(26px, 4.4vw, 40px) clamp(20px, 4vw, 36px);
+      margin: 0;
+    }
+
+    .quote-hadith::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 14%;
+      right: 14%;
+      height: 3.5px;
+      border-radius: 0 0 99px 99px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold-bright), var(--accent-teal), transparent);
+    }
+
+    .quote-text-serif {
+      font-family: var(--font-quote);
+      font-style: italic;
+      font-size: clamp(1.05rem, 1.7vw + 0.5rem, 1.22rem);
+      line-height: 1.78;
+      color: var(--text-main);
+      position: relative;
+      z-index: 1;
+    }
+
+    .quote-text-sanskrit {
+      font-family: var(--font-quote);
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(1.1rem, 2vw + 0.45rem, 1.34rem);
+      line-height: 1.55;
+      color: var(--accent-violet);
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quote-translation {
+      font-family: var(--font-quote);
+      font-style: italic;
+      font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.04rem);
+      line-height: 1.84;
+      color: var(--text-soft);
+      position: relative;
+      z-index: 1;
+      text-align: justify;
+      text-justify: inter-word;
+      text-align-last: left;
+      overflow-wrap: break-word;
+      hyphens: none;
+    }
+
+    .quote-source {
+      display: inline-block;
+      margin-top: 12px;
+      font-family: var(--font-body);
+      font-style: normal;
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.015em;
+      color: var(--accent-gold);
+      position: relative;
+      z-index: 1;
+    }
+
+    .quote-veda .quote-source { color: var(--accent-violet); }
+    .quote-caknun .quote-source { color: var(--accent-sky); }
+    .quote-quran .quote-source { color: var(--accent-teal); }
+
+    .hadith-takhrij {
+      margin-top: 14px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border-subtle);
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      display: inline-block;
+      max-width: 600px;
+    }
+
+    .hadith-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+      color: var(--accent-gold);
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--quote-hadith-border);
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.12);
+    }
+
+    .hadith-emblem svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .mini-divider {
+      width: min(160px, 50%);
+      height: 14px;
+      display: block;
+      margin: 4px auto 14px;
+      color: var(--ornament-gold);
+      opacity: 0.72;
+    }
+
+    .meaning-spotlight {
+      position: relative;
+      margin-top: clamp(18px, 3vw, 24px);
+      padding: clamp(20px, 3.6vw, 28px) clamp(20px, 3.8vw, 30px);
+      border-radius: var(--radius-md);
+      background: var(--highlight-bg);
+      border: 1px solid var(--highlight-border);
+      box-shadow: 0 12px 30px rgba(217, 119, 6, 0.08), var(--glass-inset);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .spotlight-icon {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--accent-gold);
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--highlight-border);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      padding: 7px;
+    }
+
+    .spotlight-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .spotlight-text {
+      font-weight: 500;
+      color: var(--text-main);
+      line-height: 1.86;
+      text-align: justify;
+      text-justify: inter-word;
+      text-align-last: left;
+      overflow-wrap: break-word;
+      hyphens: none;
+    }
+
+    .insight-note {
+      display: inline;
+      padding: 1px 3px;
+      border-radius: 6px;
+      background: var(--insight-bg);
+      border-bottom: 1.5px solid var(--insight-border);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .bottom-waves {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: clamp(64px, 11vw, 128px);
+      pointer-events: none;
+      z-index: 2;
+      display: block;
+    }
+
+    .reveal-ready .reveal-item {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-ready .reveal-item.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.08); }
+    }
+
+    @keyframes driftCloud {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(calc(100vw + 380px)); }
+    }
+
+    @keyframes fallParticle {
+      0% {
+        transform: translate3d(0, -40px, 0) rotate(var(--p-rot-a, 0deg));
+        opacity: 0;
+      }
+      12% {
+        opacity: var(--p-op, 0.72);
+      }
+      50% {
+        transform: translate3d(var(--p-drift, 24px), 52vh, 0) rotate(calc((var(--p-rot-a, 0deg) + var(--p-rot-b, 180deg)) * 0.5));
+      }
+      88% {
+        opacity: var(--p-op, 0.72);
+      }
+      100% {
+        transform: translate3d(calc(var(--p-drift, 24px) * -0.4), calc(100vh + 60px), 0) rotate(var(--p-rot-b, 180deg));
+        opacity: 0;
+      }
+    }
+
+    @keyframes twinkleSoft {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.58; }
+      50% { transform: scale(1.12) rotate(10deg); opacity: 0.92; }
+    }
+
+    @keyframes glidePlane {
+      0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+      50% { transform: translate(5px, -5px) rotate(4deg); }
+    }
+
+    @media (max-width: 600px) {
+      .glass-card {
+        border-radius: 22px;
+        padding: 22px 17px;
+      }
+
+      .hero-card {
+        padding-top: 26px;
+        padding-bottom: 24px;
+      }
+
+      .basmalah-frame {
+        border-radius: 18px;
+        min-height: 70px;
+        padding: 10px 10px;
+      }
+
+      .corner-tl,
+      .corner-tr {
+        width: 22px;
+        height: 22px;
+        top: 12px;
+      }
+      .corner-tl { left: 12px; }
+      .corner-tr { right: 12px; }
+
+      .theme-btn {
+        padding: 8px 11px;
+        font-size: 0.78rem;
+        gap: 5px;
+      }
+
+      .meaning-spotlight {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .scroll-top-btn {
+        width: 40px;
+        height: 40px;
+      }
+
+      .quote-box {
+        padding: 18px 16px;
+      }
+
+      .quote-box.has-accent-bar {
+        padding-left: 20px;
+      }
+
+      .arabic-quran,
+      .arabic-hadith {
+        line-height: 2.35;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-orb,
+      .css-cloud,
+      .sky-particle,
+      .corner-tl,
+      .corner-tr {
+        animation: none !important;
+      }
+      .sky-particle {
+        display: none;
+      }
+      .reveal-ready .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    @media print {
+      .sky-backdrop,
+      .sky-particles,
+      .bottom-waves,
+      .top-control-bar,
+      .scroll-top-btn,
+      .reading-progress {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .glass-card,
+      .quote-box {
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  ]]></b:skin>
+</head>
+
+<body>
+  <div aria-hidden='true' class='reading-progress' id='readingProgress'/>
+
+  <div aria-hidden='true' class='sky-backdrop'>
+    <div class='aurora-orb orb-1'/>
+    <div class='aurora-orb orb-2'/>
+    <div class='aurora-orb orb-3'/>
+    <div class='css-cloud cloud-a'/>
+    <div class='css-cloud cloud-b'/>
+    <div class='css-cloud cloud-c'/>
+  </div>
+
+  <div aria-hidden='true' class='sky-particles' id='skyParticles'/>
+
+  <button aria-label='Kembali ke atas' class='scroll-top-btn' id='scrollTopBtn' title='Ke atas' type='button'>
+    <svg fill='none' height='20' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='20' xmlns='http://www.w3.org/2000/svg'>
+      <path d='M18.07 9.57 12 3.5 5.93 9.57'/>
+      <path d='M12 20.5V3.67'/>
+    </svg>
+  </button>
+
+  <main class='page-shell'>
+
+    <nav aria-label='Pengaturan tema tampilan' class='top-control-bar'>
+      <div class='theme-switcher' id='themeSwitcher' role='group'>
+        <button aria-label='Tema otomatis mengikuti perangkat' aria-pressed='true' class='theme-btn' data-theme-choice='auto' title='Otomatis' type='button'>
+          <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
+            <rect height='13' rx='2.5' width='18' x='3' y='4'/>
+            <path d='M8 20h8'/>
+            <path d='M12 17v3'/>
+          </svg>
+          <span>Otomatis</span>
+        </button>
+        <button aria-label='Tema terang' aria-pressed='false' class='theme-btn' data-theme-choice='light' title='Terang' type='button'>
+          <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
+            <circle cx='12' cy='12' r='4.5'/>
+            <path d='M12 2.5v2'/>
+            <path d='M12 19.5v2'/>
+            <path d='m5.28 5.28 1.42 1.42'/>
+            <path d='m17.3 17.3 1.42 1.42'/>
+            <path d='M2.5 12h2'/>
+            <path d='M19.5 12h2'/>
+            <path d='m6.7 17.3-1.42 1.42'/>
+            <path d='m18.72 5.28-1.42 1.42'/>
+          </svg>
+          <span>Terang</span>
+        </button>
+        <button aria-label='Tema gelap' aria-pressed='false' class='theme-btn' data-theme-choice='dark' title='Gelap' type='button'>
+          <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M20.35 14.35A8.5 8.5 0 0 1 9.65 3.65 8.6 8.6 0 1 0 20.35 14.35Z'/>
+          </svg>
+          <span>Gelap</span>
+        </button>
+      </div>
+    </nav>
+
+    <section class='glass-card hero-card reveal-item is-shown'>
+      <svg aria-hidden='true' class='corner-ornament corner-tl' fill='none' height='28' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7' viewBox='0 0 24 24' width='28' xmlns='http://www.w3.org/2000/svg'>
+        <path d='M18.9 14.4A7.6 7.6 0 0 1 9.6 5.1a7.7 7.7 0 1 0 9.3 9.3Z'/>
+        <path d='M17 4l.6 1.7L19.3 6.3l-1.7.6L17 8.6l-.6-1.7-1.7-.6 1.7-.6L17 4Z' fill='currentColor' stroke='none'/>
+      </svg>
+
+      <svg aria-hidden='true' class='corner-ornament corner-tr' fill='none' height='26' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' viewBox='0 0 24 24' width='26' xmlns='http://www.w3.org/2000/svg'>
+        <path d='M22 2 11 13'/>
+        <path d='M22 2 15 22l-4-9-9-4 20-7Z'/>
+      </svg>
+
+      <div class='basmalah-wrap'>
+        <div class='basmalah-frame' id='basmalahFrame'>
+          <span class='basmalah-glyph' dir='rtl' id='basmalahGlyph' lang='ar'>﷽</span>
+        </div>
+      </div>
+
+      <svg aria-hidden='true' class='sky-emblem' height='82' viewBox='0 0 220 90' width='190' xmlns='http://www.w3.org/2000/svg'>
+        <defs>
+          <radialGradient cx='50%' cy='45%' id='dawnSunGrad' r='55%'>
+            <stop offset='0%' stop-color='#fef08a'/>
+            <stop offset='60%' stop-color='#fbbf24'/>
+            <stop offset='100%' stop-color='#f59e0b'/>
+          </radialGradient>
+          <linearGradient id='moonGlowGrad' x1='0%' x2='100%' y1='0%' y2='100%'>
+            <stop offset='0%' stop-color='#fffbeb'/>
+            <stop offset='100%' stop-color='#fbbf24'/>
+          </linearGradient>
+          <linearGradient id='cloudLightGrad' x1='0%' x2='0%' y1='0%' y2='100%'>
+            <stop offset='0%' stop-color='#ffffff' stop-opacity='0.96'/>
+            <stop offset='100%' stop-color='#e0f2fe' stop-opacity='0.88'/>
+          </linearGradient>
+        </defs>
+
+        <g class='emblem-sun-group'>
+          <circle cx='110' cy='54' fill='#fbbf24' opacity='0.18' r='32'/>
+          <circle cx='110' cy='54' fill='url(#dawnSunGrad)' r='20'/>
+          <g stroke='#f59e0b' stroke-linecap='round' stroke-width='2.5'>
+            <line x1='110' x2='110' y1='19' y2='27'/>
+            <line x1='85' x2='91' y1='29' y2='35'/>
+            <line x1='135' x2='129' y1='29' y2='35'/>
+            <line x1='73' x2='81' y1='52' y2='52'/>
+            <line x1='147' x2='139' y1='52' y2='52'/>
+          </g>
+        </g>
+
+        <g class='emblem-moon-group'>
+          <circle cx='110' cy='44' fill='#fde68a' opacity='0.14' r='30'/>
+          <path d='M123 55a20 20 0 1 1-23.5-29.5 15.8 15.8 0 0 0 23.5 29.5Z' fill='url(#moonGlowGrad)'/>
+          <path d='M138 20l1.8 4.8 4.8 1.8-4.8 1.8-1.8 4.8-1.8-4.8-4.8-1.8 4.8-1.8 1.8-4.8Z' fill='#7dd3fc'/>
+          <path d='M78 28l1.2 3.4 3.4 1.2-3.4 1.2-1.2 3.4-1.2-3.4-3.4-1.2 3.4-1.2 1.2-3.4Z' fill='#fde68a'/>
+          <circle cx='150' cy='44' fill='#c4b5fd' r='2.1'/>
+          <circle cx='68' cy='50' fill='#7dd3fc' r='1.9'/>
+        </g>
+
+        <g>
+          <path d='M62 80h96c10 0 18-7.5 18-16.5S168 47 158 47c-1.5 0-3 .2-4.4.6A22 22 0 0 0 112 41a20 20 0 0 0-33.5 9.6A14.5 14.5 0 0 0 62 80Z' fill='url(#cloudLightGrad)' opacity='0.9'/>
+          <circle cx='50' cy='72' fill='url(#cloudLightGrad)' opacity='0.55' r='7.5'/>
+          <circle cx='178' cy='70' fill='url(#cloudLightGrad)' opacity='0.55' r='8.5'/>
+        </g>
+      </svg>
+
+      <div class='greeting-pill'>
+        <svg fill='none' height='17' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' viewBox='0 0 24 24' width='17' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z'/>
+          <path d='M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z'/>
+        </svg>
+        <span>Hai dunia.</span>
+      </div>
+
+      <h1 class='hero-name'>Aku Narendra Arun Daniswara.</h1>
+
+      <p class='nickname-line'>Kata ayahku, aku boleh di panggil <span class='name-pill pill-1'>Narendra</span>, <span class='name-pill pill-2'>Rendra</span>, <span class='name-pill pill-3'>Arun</span>, <span class='name-pill pill-4'>Danis</span> dan <span class='name-pill pill-5'>Swara</span>.</p>
+
+      <svg aria-hidden='true' class='ornament-divider' fill='none' height='20' viewBox='0 0 240 20' width='240' xmlns='http://www.w3.org/2000/svg'>
+        <path d='M8 10H96' stroke='currentColor' stroke-dasharray='3 4' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1.3'/>
+        <path d='M144 10H232' stroke='currentColor' stroke-dasharray='3 4' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1.3'/>
+        <path d='M120 2l2.4 5.1L128 7.9l-4.1 3.8 1 5.5L120 14.5l-4.9 2.7 1-5.5-4.1-3.8 5.6-.8L120 2Z' fill='currentColor'/>
+      </svg>
+    </section>
+
+    <section class='glass-card reveal-item'>
+      <div aria-hidden='true' class='card-badge-row'>
+        <div class='card-badge-icon'>
+          <svg fill='none' height='19' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' viewBox='0 0 24 24' width='19' xmlns='http://www.w3.org/2000/svg'>
+            <circle cx='12' cy='12' r='9'/>
+            <path d='M3.2 9.5h17.6'/>
+            <path d='M3.2 14.5h17.6'/>
+            <path d='M12 3a14 14 0 0 0 0 18'/>
+            <path d='M12 3a14 14 0 0 1 0 18'/>
+          </svg>
+        </div>
+        <div class='card-badge-line'/>
+      </div>
+
+      <p class='story-p'>Ayahku memberiku julukan tersebut sebab aku lahir di Nusantara, Indonesia. Khususnya di Jawa. Ayahku berkata bahwa bisa saja Tuhan menetapkan kelahiranku di Timur Tengah, Eropa, Afrika, ataupun Amerika, dll. Akan tetapi Tuhan memilih Jawa, Indonesia. Sebab Tuhan telah berfirman:</p>
+
+      <blockquote class='quote-box quote-quran'>
+        <div class='arabic-quran' dir='rtl' lang='ar'>يٰٓاَيُّهَا النَّاسُ اِنَّا خَلَقْنٰكُمْ مِّنْ ذَكَرٍ وَّاُنْثٰى وَجَعَلْنٰكُمْ شُعُوْبًا وَّقَبَاۤىِٕلَ لِتَعَارَفُوْا ۚ اِنَّ اَكْرَمَكُمْ عِنْدَ اللّٰهِ اَتْقٰىكُمْ ۗ اِنَّ اللّٰهَ عَلِيْمٌ خَبِيْرٌ.</div>
+        <svg aria-hidden='true' class='mini-divider' fill='none' height='14' viewBox='0 0 160 14' width='160' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M8 7H62' stroke='currentColor' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1'/>
+          <path d='M98 7H152' stroke='currentColor' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1'/>
+          <path d='M80 1.5L84.5 7L80 12.5L75.5 7L80 1.5Z' fill='currentColor'/>
+        </svg>
+        <p class='quote-translation'>Artinya: Wahai manusia, sesungguhnya Kami telah menciptakan kamu dari seorang laki-laki dan perempuan. Kemudian, Kami menjadikan kamu berbangsa-bangsa dan bersuku-suku agar kamu saling mengenal. Sesungguhnya yang paling mulia di antara kamu di sisi Allah adalah orang yang paling bertakwa. Sesungguhnya Allah Maha Mengetahui lagi Mahateliti.</p>
+        <cite class='quote-source'>— QS. Al Hujurat: 13.</cite>
+      </blockquote>
+
+      <p class='story-p'>Ayahku mengajariku juga tentang istilah</p>
+
+      <blockquote class='quote-box has-accent-bar quote-veda'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-sanskrit'>"Ekam sat vipra bahudha vadanti"</p>
+        <p class='quote-translation'>yang bermakna kurang lebih: Kebenaran (atau Tuhan) itu satu, tetapi orang bijaksana menyebut-(Nya) dengan banyak nama.</p>
+        <cite class='quote-source'>— Rgveda (1.164.46).</cite>
+      </blockquote>
+
+      <p class='story-p'>Jadi, aku tidak masalah di panggil beberapa nama dari nama-namaku sendiri tersebut. Sebab seyogyanya setiap panggilan tetap saja sedang membicarakan satu objek tokoh yang sama, yaitu aku.</p>
+    </section>
+
+    <section class='glass-card reveal-item'>
+      <div aria-hidden='true' class='card-badge-row' style='color:var(--accent-violet);'>
+        <div class='card-badge-icon'>
+          <svg fill='none' height='19' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' viewBox='0 0 24 24' width='19' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z'/>
+            <line x1='16' x2='2' y1='8' y2='22'/>
+            <line x1='17.5' x2='9' y1='15' y2='15'/>
+          </svg>
+        </div>
+        <div class='card-badge-line'/>
+      </div>
+
+      <p class='story-p'>Ayahku menyukai bahasa dan sastra.</p>
+      <p class='story-p'>Ia juga salah satu pengagum W.S. Rendra. Misalnya dengan karya pertamanya berjudul "Balada Orang-Orang Tercinta". Memiliki nama Rendra dalam namaku seolah menghidupkan kembali karya-karya W.S. Rendra. Sebab ayahku percaya bahwa kata-kata itu terbatas. Batas dari kata-kata tersebut ia sematkan ke dalam namaku agar ketika ia melihatku, ia juga sedang melihat setiap karya W.S. Rendra yang hidup.</p>
+    </section>
+
+    <section class='glass-card reveal-item'>
+      <div aria-hidden='true' class='card-badge-row' style='color:var(--accent-teal);'>
+        <div class='card-badge-icon'>
+          <svg fill='none' height='19' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' viewBox='0 0 24 24' width='19' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M12 2L14.3 8.8L21 11L14.3 13.2L12 20L9.7 13.2L3 11L9.7 8.8L12 2Z'/>
+            <path d='M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z'/>
+          </svg>
+        </div>
+        <div class='card-badge-line'/>
+      </div>
+
+      <p class='story-p'>Alih-alih langsung menggunakan nama-nama kenabian yang agung. Ayahku sengaja menyematkan kata Arun di tengah namaku sebagai simbolisme nama kenabian, yaitu Harun. Dalam penulisan dengan aksara Jawa yang berdiri sendiri, pada masa lalu untuk menuliskan Arun akan selalu di awali dengan aksara "<span class='jv-tile' lang='jv'>ꦲ</span> (Ha)" (Hana hurip wening suci — Adanya hidup adalah kehendak yang Maha Suci) dan di tutup dengan "<span class='jv-tile' lang='jv'>꧀</span> (pangkon)" (paten — lembah manah, kewaspadaan). Nabi Harun memiliki pembawaan karakter kepemimpinan yang menenangkan, kerendahan hati dan kesabaran dalam menghadapi ujian berat. Selain itu, makna aslinya kata Arun adalah cahaya sang fajar atau rona pagi yang melambangkan harapan baru. Aku, adalah harapan ayahku untuk melanjutkan perjuangan hidupnya.</p>
+
+      <p class='story-p'>Sedangkan Daniswara merupakan harapan ayah agar aku menjadi pribadi yang berwibawa dan juga dermawan.</p>
+
+      <div class='meaning-spotlight'>
+        <div aria-hidden='true' class='spotlight-icon'>
+          <svg fill='none' height='22' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' viewBox='0 0 24 24' width='22' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M12 3v3'/>
+            <path d='M5.6 5.6l2.1 2.1'/>
+            <path d='M18.4 5.6l-2.1 2.1'/>
+            <path d='M3 16h18'/>
+            <path d='M6 16a6 6 0 0 1 12 0'/>
+            <path d='M8 20h8'/>
+          </svg>
+        </div>
+        <p class='spotlight-text'>Secara keseluruhan nama ini memiliki makna: pemimpin yang bijaksana dan berwibawa yang membawa harapan serta pencerahan bagi sekitarnya layaknya cahaya fajar dan dikaruniai kemakmuran serta hati yang dermawan.</p>
+      </div>
+    </section>
+
+    <section class='glass-card reveal-item'>
+      <div aria-hidden='true' class='card-badge-row' style='color:var(--accent-gold);'>
+        <div class='card-badge-icon'>
+          <svg fill='none' height='19' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' viewBox='0 0 24 24' width='19' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M2 12c2-2.5 4.5-2.5 6.5 0s4.5 2.5 6.5 0 4.5-2.5 6.5 0'/>
+            <path d='M2 17c2-2.5 4.5-2.5 6.5 0s4.5 2.5 6.5 0 4.5-2.5 6.5 0'/>
+            <path d='M12 4a3 3 0 0 1 3 3c0 1.4-1 2.5-3 3.5-2-1-3-2.1-3-3.5a3 3 0 0 1 3-3Z'/>
+          </svg>
+        </div>
+        <div class='card-badge-line'/>
+      </div>
+
+      <p class='story-p'>Menurut ayahku, pemimpin dapat dikatakan bijaksana dan berwibawa adalah jika ia mampu memimpin dirinya sendiri dalam mengarungi samudra kehidupan. Sebab dalam kehidupan ini penuh ngeri ngarai yang datang silih berganti, baik yang datang dari dalam diri (nafsu duniawi) dan dari luar diri manusia sendiri.</p>
+
+      <blockquote class='quote-box has-accent-bar quote-rumi'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Kemarin aku cerdas, maka aku ingin mengubah dunia. Hari ini aku bijaksana, maka aku mengubah diriku sendiri."</p>
+        <cite class='quote-source'>— Jalaluddin Rumi</cite>
+      </blockquote>
+
+      <p class='story-p'>Ketika pemimpin dapat memimpin dirinya sendiri, maka ia akan dapat menjadi cahaya penerang bagi sesama dan sekitarnya. Tanpa pamrih layaknya fajar yang menyinari segenap kehidupan.</p>
+
+      <blockquote class='quote-box has-accent-bar quote-caknun'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Jadilah bermanfaat tanpa ingin disebut bermanfaat dan bercahayalah tanpa harus dinyalakan"</p>
+        <cite class='quote-source'>— Emha Ainun Nadjib</cite>
+      </blockquote>
+
+      <p class='story-p'>Pada tahap ini, seorang pemimpin juga di harapkan menjadi pribadi yang berderma, dermawan atau ber-dharma. Ia yang murah hati dan ringan tangan untuk berbagi apa yang ia miliki pada jalan kehidupan yang lurus. Berbagi tidak harus dengan uang <span class='insight-note'>(harta kekayaan — menurut Sujiwo Tejo, di dunia ini terdapat hutang yang sulit di bayar, yaitu hutang rasa. Menggambarkan "hutang perasaan" kepada orang lain—jasa, doa, perhatian dan kebaikan yang tidak bisa dilunasi hanya dengan uang)</span>. Akan tetapi dapat dengan waktu, tenaga, pikiran, bahkan kelapangan hati.</p>
+    </section>
+
+    <section class='glass-card reveal-item' style='padding:clamp(14px, 2.5vw, 22px);'>
+      <blockquote class='quote-box quote-hadith'>
+        <div aria-hidden='true' class='hadith-emblem'>
+          <svg fill='none' height='22' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='22' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M12.62 20.81c-.34.12-.9.12-1.24 0C8.48 19.82 2 15.69 2 8.69 2 5.6 4.49 3.1 7.56 3.1c1.82 0 3.43.88 4.44 2.24a5.53 5.53 0 0 1 4.44-2.24C19.51 3.1 22 5.6 22 8.69c0 7-6.48 11.13-9.38 12.12Z'/>
+          </svg>
+        </div>
+        <div class='arabic-hadith' dir='rtl' lang='ar'>خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ</div>
+        <svg aria-hidden='true' class='mini-divider' fill='none' height='14' viewBox='0 0 160 14' width='160' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M8 7H62' stroke='currentColor' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1'/>
+          <path d='M98 7H152' stroke='currentColor' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1'/>
+          <path d='M80 1.5L84.5 7L80 12.5L75.5 7L80 1.5Z' fill='currentColor'/>
+        </svg>
+        <p class='quote-text-serif'>“Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya. — Nabi Muhammad <span class='salla' lang='ar'>ﷺ</span>”</p>
+        <div class='hadith-takhrij'>(HR. Ahmad, ath-Thabrani, ad-Daruqutni. Hadits ini dihasankan oleh al-Albani di dalam Shahihul Jami’ no: 3289)</div>
+      </blockquote>
+    </section>
+
+  </main>
+
+  <svg aria-hidden='true' class='bottom-waves' height='120' preserveAspectRatio='none' viewBox='0 0 1440 120' width='1440' xmlns='http://www.w3.org/2000/svg'>
+    <path d='M0,64 C240,115 480,10 720,58 C960,106 1200,24 1440,68 L1440,120 L0,120 Z' fill='var(--wave-1)'/>
+    <path d='M0,84 C320,38 560,118 880,72 C1120,38 1300,88 1440,76 L1440,120 L0,120 Z' fill='var(--wave-2)'/>
+    <path d='M0,96 C260,72 520,116 780,90 C1040,64 1260,106 1440,92 L1440,120 L0,120 Z' fill='var(--wave-3)'/>
+  </svg>
+
+  <b:section class='blogger-system-hidden' id='main' maxwidgets='1' showaddelement='no'/>
+
+  <script type='text/javascript'>
+  //<![CDATA[
+  (function () {
+    'use strict';
+
+    var STORAGE_KEY = 'narendra_theme_mode_v2';
+    var root = document.documentElement;
+    var body = document.body;
+    var metaColor = document.getElementById('meta-theme-color');
+    var themeBtns = document.querySelectorAll('[data-theme-choice]');
+    var mediaQuery = null;
+
+    try {
+      if (window.matchMedia) {
+        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      }
+    } catch (e) {}
+
+    function getSavedMode() {
+      try {
+        var val = window.localStorage.getItem(STORAGE_KEY);
+        if (val === 'auto' || val === 'light' || val === 'dark') {
+          return val;
+        }
+      } catch (e) {}
+      return 'auto';
+    }
+
+    var activeMode = getSavedMode();
+
+    function setSavedMode(mode) {
+      activeMode = mode;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, mode);
+      } catch (e) {}
+    }
+
+    function resolveTheme(mode) {
+      if (mode === 'dark') {
+        return 'dark';
+      }
+      if (mode === 'light') {
+        return 'light';
+      }
+      return (mediaQuery && mediaQuery.matches) ? 'dark' : 'light';
+    }
+
+    function setThemeClass(el, resolved) {
+      if (!el) return;
+      var cls = (el.className || '').replace(/\btheme-(dark|light)\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      el.className = (cls ? cls + ' ' : '') + 'theme-' + resolved;
+    }
+
+    function applyThemeMode(mode, shouldSave) {
+      if (mode !== 'auto' && mode !== 'light' && mode !== 'dark') {
+        mode = 'auto';
+      }
+      activeMode = mode;
+      var resolved = resolveTheme(mode);
+
+      root.setAttribute('data-theme', resolved);
+      root.setAttribute('data-theme-mode', mode);
+      setThemeClass(root, resolved);
+      setThemeClass(body, resolved);
+
+      if (metaColor) {
+        metaColor.setAttribute('content', resolved === 'dark' ? '#070d1f' : '#dceeff');
+      }
+
+      for (var i = 0; i < themeBtns.length; i++) {
+        var btn = themeBtns[i];
+        var isCurrent = btn.getAttribute('data-theme-choice') === mode;
+        if (isCurrent) {
+          if (btn.className.indexOf('is-active') === -1) {
+            btn.className += ' is-active';
+          }
+          btn.setAttribute('aria-pressed', 'true');
+        } else {
+          btn.className = btn.className.replace(/\bis-active\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+          btn.setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      if (shouldSave) {
+        setSavedMode(mode);
+      }
+    }
+
+    applyThemeMode(activeMode, false);
+
+    for (var b = 0; b < themeBtns.length; b++) {
+      (function (button) {
+        button.addEventListener('click', function () {
+          var chosen = button.getAttribute('data-theme-choice');
+          applyThemeMode(chosen, true);
+        });
+      })(themeBtns[b]);
+    }
+
+    function handleSystemChange() {
+      if (activeMode === 'auto') {
+        applyThemeMode('auto', false);
+      }
+    }
+
+    if (mediaQuery) {
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', handleSystemChange);
+      } else if (typeof mediaQuery.addListener === 'function') {
+        mediaQuery.addListener(handleSystemChange);
+      }
+    }
+
+    function fitBasmalah() {
+      var frame = document.getElementById('basmalahFrame');
+      var glyph = document.getElementById('basmalahGlyph');
+      if (!frame || !glyph) return;
+
+      var cs = window.getComputedStyle(frame);
+      var padLeft = parseFloat(cs.paddingLeft) || 0;
+      var padRight = parseFloat(cs.paddingRight) || 0;
+      var available = frame.clientWidth - padLeft - padRight;
+      if (available <= 0) return;
+
+      var maxSize = window.innerWidth >= 640 ? 54 : 42;
+      var minSize = 14;
+      var currentSize = parseFloat(window.getComputedStyle(glyph).fontSize) || 28;
+      if (currentSize <= 0) currentSize = 28;
+
+      var rectWidth = glyph.getBoundingClientRect().width;
+      var scrollWidth = glyph.scrollWidth;
+      var measured = Math.max(rectWidth, scrollWidth);
+      if (measured <= 0) return;
+
+      var nextSize = currentSize * ((available * 0.82) / measured);
+      if (nextSize > maxSize) nextSize = maxSize;
+      if (nextSize < minSize) nextSize = minSize;
+      glyph.style.fontSize = nextSize.toFixed(1) + 'px';
+
+      var checkWidth = Math.max(glyph.getBoundingClientRect().width, glyph.scrollWidth);
+      if (checkWidth > available * 0.9 && nextSize > minSize) {
+        var adjusted = nextSize * ((available * 0.85) / checkWidth);
+        if (adjusted < minSize) adjusted = minSize;
+        glyph.style.fontSize = adjusted.toFixed(1) + 'px';
+      }
+    }
+
+    fitBasmalah();
+    window.addEventListener('resize', fitBasmalah, { passive: true });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(fitBasmalah, 120);
+    }, { passive: true });
+    window.addEventListener('load', fitBasmalah);
+    setTimeout(fitBasmalah, 250);
+    setTimeout(fitBasmalah, 800);
+
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(fitBasmalah);
+    }
+
+    var particlesHost = document.getElementById('skyParticles');
+    var reducedMotion = false;
+    try {
+      reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {}
+
+    if (particlesHost && !reducedMotion) {
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var isMobile = window.innerWidth < 640;
+      var total = isMobile ? 13 : 22;
+
+      var shapes = [
+        'M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z',
+        'M12 2.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.4 6.6 19.3l1-6.1L3.2 8.9l6.1-.9L12 2.5Z',
+        'M19.8 14.8A8.5 8.5 0 0 1 9.2 4.2a8.6 8.6 0 1 0 10.6 10.6Z'
+      ];
+
+      var tones = ['tone-gold', 'tone-sky', 'tone-violet', 'tone-moon'];
+
+      for (var p = 0; p < total; p++) {
+        var item = document.createElement('span');
+        var shapeIndex = p % 5 === 0 ? 2 : (p % 2 === 0 ? 0 : 1);
+        var tone = shapeIndex === 2 ? 'tone-moon' : tones[p % 3];
+
+        item.className = 'sky-particle ' + tone;
+        item.style.setProperty('--p-left', (Math.random() * 96 + 2).toFixed(2) + '%');
+        item.style.setProperty('--p-size', (shapeIndex === 2 ? (Math.random() * 8 + 14) : (Math.random() * 10 + 10)).toFixed(1) + 'px');
+        item.style.setProperty('--p-dur', (Math.random() * 11 + 13).toFixed(1) + 's');
+        item.style.setProperty('--p-delay', (-Math.random() * 20).toFixed(1) + 's');
+        item.style.setProperty('--p-drift', (Math.random() * 54 - 27).toFixed(1) + 'px');
+        item.style.setProperty('--p-rot-a', (Math.random() * 60 - 30).toFixed(0) + 'deg');
+        item.style.setProperty('--p-rot-b', (Math.random() * 260 + 90).toFixed(0) + 'deg');
+        item.style.setProperty('--p-op', (Math.random() * 0.34 + 0.42).toFixed(2));
+
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('aria-hidden', 'true');
+        var path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', shapes[shapeIndex]);
+        path.setAttribute('fill', 'currentColor');
+        svg.appendChild(path);
+        item.appendChild(svg);
+        particlesHost.appendChild(item);
+      }
+    }
+
+    var progressBar = document.getElementById('readingProgress');
+    var scrollTopBtn = document.getElementById('scrollTopBtn');
+
+    function updateScrollUI() {
+      var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      if (progressBar) {
+        progressBar.style.width = pct + '%';
+      }
+      if (scrollTopBtn) {
+        if (scrollTop > 260) {
+          if (scrollTopBtn.className.indexOf('is-visible') === -1) {
+            scrollTopBtn.className += ' is-visible';
+          }
+        } else {
+          scrollTopBtn.className = scrollTopBtn.className.replace(/\bis-visible\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        }
+      }
+    }
+
+    window.addEventListener('scroll', updateScrollUI, { passive: true });
+    window.addEventListener('resize', updateScrollUI, { passive: true });
+    updateScrollUI();
+
+    if (scrollTopBtn) {
+      scrollTopBtn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      root.className += ' reveal-ready';
+      var cards = document.querySelectorAll('.reveal-item:not(.is-shown)');
+      var observer = new IntersectionObserver(function (entries) {
+        for (var k = 0; k < entries.length; k++) {
+          var entry = entries[k];
+          if (entry.isIntersecting) {
+            if (entry.target.className.indexOf('is-shown') === -1) {
+              entry.target.className += ' is-shown';
+            }
+            observer.unobserve(entry.target);
+          }
+        }
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+      for (var j = 0; j < cards.length; j++) {
+        observer.observe(cards[j]);
+      }
+    }
+  })();
+  //]]>
+  </script>
+</body>
+</html>
