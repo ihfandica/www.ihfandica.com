@@ -98,6 +98,8 @@
       --accent-teal: #0f766e;
       --accent-violet: #6d28d9;
       --accent-rose: #be123c;
+      --accent-emerald: #15803d;
+      --accent-indigo: #4338ca;
 
       --arabic-color: #0e2a47;
       --basmalah-box-bg: linear-gradient(145deg, rgba(255, 252, 244, 0.9), rgba(240, 249, 255, 0.82));
@@ -126,6 +128,18 @@
       --quote-caknun-bg: linear-gradient(145deg, rgba(240, 249, 255, 0.88), rgba(255, 255, 255, 0.74));
       --quote-caknun-border: rgba(2, 132, 199, 0.24);
       --quote-caknun-bar: linear-gradient(180deg, #0284c7, #06b6d4);
+
+      --quote-konfusius-bg: linear-gradient(145deg, rgba(255, 241, 242, 0.88), rgba(255, 255, 255, 0.76));
+      --quote-konfusius-border: rgba(190, 18, 60, 0.22);
+      --quote-konfusius-bar: linear-gradient(180deg, #e11d48, #fb7185);
+
+      --quote-laotzu-bg: linear-gradient(145deg, rgba(238, 242, 255, 0.88), rgba(240, 249, 255, 0.78));
+      --quote-laotzu-border: rgba(67, 56, 202, 0.22);
+      --quote-laotzu-bar: linear-gradient(180deg, #4f46e5, #06b6d4);
+
+      --quote-buddha-bg: linear-gradient(145deg, rgba(236, 253, 245, 0.86), rgba(255, 255, 255, 0.76));
+      --quote-buddha-border: rgba(21, 128, 61, 0.22);
+      --quote-buddha-bar: linear-gradient(180deg, #10b981, #14b8a6);
 
       --quote-hadith-bg: linear-gradient(155deg, rgba(255, 251, 235, 0.88), rgba(240, 249, 255, 0.84));
       --quote-hadith-border: rgba(217, 119, 6, 0.34);
@@ -193,6 +207,8 @@
       --accent-teal: #5eead4;
       --accent-violet: #c4b5fd;
       --accent-rose: #fda4af;
+      --accent-emerald: #86efac;
+      --accent-indigo: #a5b4fc;
 
       --arabic-color: #fef3c7;
       --basmalah-box-bg: linear-gradient(145deg, rgba(30, 41, 78, 0.76), rgba(16, 38, 66, 0.7));
@@ -221,6 +237,18 @@
       --quote-caknun-bg: linear-gradient(145deg, rgba(16, 40, 68, 0.74), rgba(20, 26, 54, 0.76));
       --quote-caknun-border: rgba(125, 211, 252, 0.28);
       --quote-caknun-bar: linear-gradient(180deg, #38bdf8, #5eead4);
+
+      --quote-konfusius-bg: linear-gradient(145deg, rgba(64, 24, 42, 0.7), rgba(22, 26, 54, 0.76));
+      --quote-konfusius-border: rgba(253, 164, 175, 0.28);
+      --quote-konfusius-bar: linear-gradient(180deg, #fb7185, #f472b6);
+
+      --quote-laotzu-bg: linear-gradient(145deg, rgba(28, 34, 78, 0.74), rgba(14, 42, 66, 0.76));
+      --quote-laotzu-border: rgba(165, 180, 252, 0.28);
+      --quote-laotzu-bar: linear-gradient(180deg, #818cf8, #38bdf8);
+
+      --quote-buddha-bg: linear-gradient(145deg, rgba(16, 46, 38, 0.72), rgba(20, 28, 54, 0.76));
+      --quote-buddha-border: rgba(134, 239, 172, 0.28);
+      --quote-buddha-bar: linear-gradient(180deg, #34d399, #5eead4);
 
       --quote-hadith-bg: linear-gradient(155deg, rgba(42, 34, 26, 0.74), rgba(16, 36, 62, 0.76));
       --quote-hadith-border: rgba(252, 211, 77, 0.36);
@@ -426,6 +454,8 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
       width: 100%;
       position: relative;
       z-index: 40;
@@ -495,6 +525,35 @@
     .scroll-top-btn:focus-visible {
       outline: 2px solid var(--accent-sky);
       outline-offset: 2px;
+    }
+
+    .music-switcher {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+      flex-shrink: 0;
+    }
+
+    .music-btn .icon-sound-on {
+      display: none;
+    }
+
+    .music-btn .icon-sound-off {
+      display: block;
+    }
+
+    .music-btn.is-active .icon-sound-on {
+      display: block;
+    }
+
+    .music-btn.is-active .icon-sound-off {
+      display: none;
     }
 
     .scroll-top-btn {
@@ -749,6 +808,7 @@
     .pill-3 { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.36); color: var(--accent-gold); }
     .pill-4 { background: rgba(20, 184, 166, 0.15); border-color: rgba(20, 184, 166, 0.34); color: var(--accent-teal); }
     .pill-5 { background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.34); color: var(--accent-violet); }
+    .pill-6 { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.34); color: var(--accent-emerald); }
 
     .ornament-divider {
       width: min(240px, 68%);
@@ -889,12 +949,11 @@
     }
 
     .quote-mark-svg {
-      position: absolute;
-      top: 14px;
-      right: 16px;
-      width: 38px;
-      height: 38px;
-      opacity: 0.14;
+      float: right;
+      width: 34px;
+      height: 34px;
+      margin: -4px -2px 4px 12px;
+      opacity: 0.16;
       pointer-events: none;
     }
 
@@ -936,6 +995,31 @@
     }
     .quote-caknun::before { background: var(--quote-caknun-bar); }
     .quote-caknun .quote-mark-svg { color: var(--accent-sky); }
+
+    .quote-konfusius {
+      background: var(--quote-konfusius-bg);
+      border: 1px solid var(--quote-konfusius-border);
+    }
+    .quote-konfusius::before { background: var(--quote-konfusius-bar); }
+    .quote-konfusius .quote-mark-svg { color: var(--accent-rose); }
+    .quote-konfusius .quote-source { color: var(--accent-rose); }
+
+    .quote-laotzu {
+      background: var(--quote-laotzu-bg);
+      border: 1px solid var(--quote-laotzu-border);
+    }
+    .quote-laotzu::before { background: var(--quote-laotzu-bar); }
+    .quote-laotzu .quote-mark-svg { color: var(--accent-indigo); }
+    .quote-laotzu .quote-source { color: var(--accent-indigo); }
+
+    .quote-buddha {
+      background: var(--quote-buddha-bg);
+      border: 1px solid var(--quote-buddha-border);
+    }
+    .quote-buddha::before { background: var(--quote-buddha-bar); }
+    .quote-buddha .quote-mark-svg { color: var(--accent-emerald); }
+    .quote-buddha .quote-text-sanskrit { color: var(--accent-emerald); }
+    .quote-buddha .quote-source { color: var(--accent-emerald); }
 
     .quote-hadith {
       background: var(--quote-hadith-bg);
@@ -995,6 +1079,7 @@
 
     .quote-source {
       display: inline-block;
+      clear: right;
       margin-top: 12px;
       font-family: var(--font-body);
       font-style: normal;
@@ -1216,9 +1301,47 @@
         padding-left: 20px;
       }
 
+      .quote-mark-svg {
+        width: 28px;
+        height: 28px;
+        margin: -2px -2px 2px 10px;
+      }
+
       .arabic-quran,
       .arabic-hadith {
         line-height: 2.35;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .top-control-bar {
+        gap: 6px;
+      }
+
+      .theme-switcher,
+      .music-switcher {
+        padding: 4px;
+      }
+
+      .theme-switcher {
+        gap: 2px;
+      }
+
+      .theme-btn {
+        padding: 8px 8px;
+        font-size: 0.74rem;
+        gap: 4px;
+      }
+
+      .theme-btn.music-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .music-label {
+        display: none;
       }
     }
 
@@ -1281,6 +1404,8 @@
 
   <div aria-hidden='true' class='sky-particles' id='skyParticles'/>
 
+  <audio autoplay='autoplay' id='bgMusic' loop='loop' playsinline='playsinline' preload='auto' src='https://github.com/ihfandica/www.ihfandica.com/raw/refs/heads/main/Subdomain/nadnswr.ihfandica.com/Music/02%20Lelo%20Ledung.m4a'></audio>
+
   <button aria-label='Kembali ke atas' class='scroll-top-btn' id='scrollTopBtn' title='Ke atas' type='button'>
     <svg fill='none' height='20' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='20' xmlns='http://www.w3.org/2000/svg'>
       <path d='M18.07 9.57 12 3.5 5.93 9.57'/>
@@ -1290,7 +1415,7 @@
 
   <main class='page-shell'>
 
-    <nav aria-label='Pengaturan tema tampilan' class='top-control-bar'>
+    <nav aria-label='Pengaturan tema tampilan dan musik' class='top-control-bar'>
       <div class='theme-switcher' id='themeSwitcher' role='group'>
         <button aria-label='Tema otomatis mengikuti perangkat' aria-pressed='true' class='theme-btn' data-theme-choice='auto' title='Otomatis' type='button'>
           <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
@@ -1319,6 +1444,21 @@
             <path d='M20.35 14.35A8.5 8.5 0 0 1 9.65 3.65 8.6 8.6 0 1 0 20.35 14.35Z'/>
           </svg>
           <span>Gelap</span>
+        </button>
+      </div>
+      <div class='music-switcher'>
+        <button aria-label='Putar lagu' aria-pressed='false' class='theme-btn music-btn' id='musicToggleBtn' title='Putar lagu' type='button'>
+          <svg aria-hidden='true' class='icon-sound-on' fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M11 5L6 9H2v6h4l5 4V5z'/>
+            <path d='M15.54 8.46a5 5 0 0 1 0 7.07'/>
+            <path d='M19.07 4.93a10 10 0 0 1 0 14.14'/>
+          </svg>
+          <svg aria-hidden='true' class='icon-sound-off' fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.85' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'>
+            <path d='M11 5L6 9H2v6h4l5 4V5z'/>
+            <line x1='23' x2='17' y1='9' y2='15'/>
+            <line x1='17' x2='23' y1='9' y2='15'/>
+          </svg>
+          <span class='music-label' id='musicToggleLabel'>Putar</span>
         </button>
       </div>
     </nav>
@@ -1395,7 +1535,7 @@
 
       <h1 class='hero-name'>Aku Narendra Arun Daniswara.</h1>
 
-      <p class='nickname-line'>Kata ayahku, aku boleh di panggil <span class='name-pill pill-1'>Narendra</span>, <span class='name-pill pill-2'>Rendra</span>, <span class='name-pill pill-3'>Arun</span>, <span class='name-pill pill-4'>Danis</span> dan <span class='name-pill pill-5'>Swara</span>.</p>
+      <p class='nickname-line'>Kata ayahku, aku boleh di panggil <span class='name-pill pill-1'>Narendra</span>, <span class='name-pill pill-2'>Rendra</span>, <span class='name-pill pill-3'>Arun</span>, <span class='name-pill pill-6'>Dani</span>, <span class='name-pill pill-4'>Danis</span> dan <span class='name-pill pill-5'>Swara</span>.</p>
 
       <svg aria-hidden='true' class='ornament-divider' fill='none' height='20' viewBox='0 0 240 20' width='240' xmlns='http://www.w3.org/2000/svg'>
         <path d='M8 10H96' stroke='currentColor' stroke-dasharray='3 4' stroke-linecap='round' stroke-opacity='0.5' stroke-width='1.3'/>
@@ -1524,6 +1664,35 @@
       </blockquote>
 
       <p class='story-p'>Pada tahap ini, seorang pemimpin juga di harapkan menjadi pribadi yang berderma, dermawan atau ber-dharma. Ia yang murah hati dan ringan tangan untuk berbagi apa yang ia miliki pada jalan kehidupan yang lurus. Berbagi tidak harus dengan uang <span class='insight-note'>(harta kekayaan — menurut Sujiwo Tejo, di dunia ini terdapat hutang yang sulit di bayar, yaitu hutang rasa. Menggambarkan "hutang perasaan" kepada orang lain—jasa, doa, perhatian dan kebaikan yang tidak bisa dilunasi hanya dengan uang)</span>. Akan tetapi dapat dengan waktu, tenaga, pikiran, bahkan kelapangan hati.</p>
+
+      <p class='story-p'>Ayahku selalu mengingatkan tentang ucapan filosofis dari seorang Guru bernama Konfusius:</p>
+
+      <blockquote class='quote-box has-accent-bar quote-konfusius'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Jangan lakukan kepada orang lain apa yang tidak ingin kamu lakukan kepada dirimu sendiri."</p>
+        <cite class='quote-source'>— Konfusius</cite>
+      </blockquote>
+
+      <p class='story-p'>Beliau juga mengatakan bahwa Guru Lao Tzu pernah berkata:</p>
+
+      <blockquote class='quote-box has-accent-bar quote-laotzu'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Air tidak pernah memaksa, tapi selalu sampai ke tujuannya. Begitu juga hidup, tidak selalu harus keras untuk bisa berjalan dengan benar."</p>
+        <cite class='quote-source'>— Lao Tzu</cite>
+      </blockquote>
+
+      <blockquote class='quote-box has-accent-bar quote-buddha'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-sanskrit'>"Sabbe Satta Bhavantu Sukhitatta"</p>
+        <p class='quote-translation'>Semoga semua makhluk hidup berbahagia.</p>
+        <cite class='quote-source'>— Siddharta Gautama</cite>
+      </blockquote>
     </section>
 
     <section class='glass-card reveal-item' style='padding:clamp(14px, 2.5vw, 22px);'>
@@ -1811,6 +1980,157 @@
       for (var j = 0; j < cards.length; j++) {
         observer.observe(cards[j]);
       }
+    }
+
+    var musicAudio = document.getElementById('bgMusic');
+    var musicBtn = document.getElementById('musicToggleBtn');
+    var musicLabel = document.getElementById('musicToggleLabel');
+    var userPausedMusic = false;
+    var unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'mouseup', 'click', 'keydown'];
+    var unlockAttached = false;
+
+    function updateMusicUI(isPlaying) {
+      if (!musicBtn) return;
+      if (isPlaying) {
+        if (musicBtn.className.indexOf('is-active') === -1) {
+          musicBtn.className += ' is-active';
+        }
+        musicBtn.setAttribute('aria-pressed', 'true');
+        musicBtn.setAttribute('aria-label', 'Matikan lagu');
+        musicBtn.setAttribute('title', 'Matikan lagu');
+        if (musicLabel) {
+          musicLabel.textContent = 'Matikan';
+        }
+      } else {
+        musicBtn.className = musicBtn.className.replace(/\bis-active\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        musicBtn.setAttribute('aria-pressed', 'false');
+        musicBtn.setAttribute('aria-label', 'Putar lagu');
+        musicBtn.setAttribute('title', 'Putar lagu');
+        if (musicLabel) {
+          musicLabel.textContent = 'Putar';
+        }
+      }
+    }
+
+    function detachUnlockListeners() {
+      if (!unlockAttached) return;
+      unlockAttached = false;
+      for (var u = 0; u < unlockEvents.length; u++) {
+        document.removeEventListener(unlockEvents[u], handleFirstInteraction, true);
+      }
+    }
+
+    function handleFirstInteraction(ev) {
+      if (userPausedMusic || !musicAudio) {
+        detachUnlockListeners();
+        return;
+      }
+      if (ev && ev.target && musicBtn && (musicBtn === ev.target || musicBtn.contains(ev.target))) {
+        return;
+      }
+      if (musicAudio.paused || musicAudio.ended) {
+        tryPlayMusic(false);
+      }
+    }
+
+    function attachUnlockListeners() {
+      if (unlockAttached || userPausedMusic) return;
+      unlockAttached = true;
+      for (var u = 0; u < unlockEvents.length; u++) {
+        document.addEventListener(unlockEvents[u], handleFirstInteraction, true);
+      }
+    }
+
+    function tryPlayMusic(fromButton) {
+      if (!musicAudio) return;
+      musicAudio.muted = false;
+      musicAudio.volume = 1;
+      var playPromise;
+      try {
+        playPromise = musicAudio.play();
+      } catch (e) {
+        updateMusicUI(false);
+        if (!fromButton && !userPausedMusic) {
+          attachUnlockListeners();
+        }
+        return;
+      }
+
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(function () {
+          if (userPausedMusic) {
+            musicAudio.pause();
+            updateMusicUI(false);
+            return;
+          }
+          detachUnlockListeners();
+          updateMusicUI(true);
+        }).catch(function () {
+          updateMusicUI(false);
+          if (!userPausedMusic) {
+            attachUnlockListeners();
+          }
+        });
+      } else {
+        if (!musicAudio.paused && !musicAudio.ended) {
+          detachUnlockListeners();
+          updateMusicUI(true);
+        } else {
+          updateMusicUI(false);
+          if (!fromButton && !userPausedMusic) {
+            attachUnlockListeners();
+          }
+        }
+      }
+    }
+
+    if (musicAudio && musicBtn) {
+      musicAudio.addEventListener('play', function () {
+        updateMusicUI(true);
+      });
+      musicAudio.addEventListener('playing', function () {
+        detachUnlockListeners();
+        updateMusicUI(true);
+      });
+      musicAudio.addEventListener('pause', function () {
+        updateMusicUI(false);
+      });
+      musicAudio.addEventListener('ended', function () {
+        updateMusicUI(false);
+      });
+
+      musicBtn.addEventListener('click', function () {
+        if (!musicAudio.paused && !musicAudio.ended) {
+          userPausedMusic = true;
+          detachUnlockListeners();
+          musicAudio.pause();
+          updateMusicUI(false);
+        } else {
+          userPausedMusic = false;
+          detachUnlockListeners();
+          tryPlayMusic(true);
+        }
+      });
+
+      var canplayRetried = false;
+
+      function retryAutoPlayIfAllowed() {
+        if (!userPausedMusic && (musicAudio.paused || musicAudio.ended)) {
+          tryPlayMusic(false);
+        }
+      }
+
+      musicAudio.addEventListener('canplay', function () {
+        if (!canplayRetried) {
+          canplayRetried = true;
+          retryAutoPlayIfAllowed();
+        }
+      });
+      window.addEventListener('load', retryAutoPlayIfAllowed);
+      window.addEventListener('pageshow', retryAutoPlayIfAllowed);
+
+      updateMusicUI(!musicAudio.paused && !musicAudio.ended);
+      retryAutoPlayIfAllowed();
     }
   })();
   //]]>
