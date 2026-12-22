@@ -1,1 +1,101 @@
+<div class="ws-header-banner">
+  <div class="ws-title-group">
+    <div class="ws-icon-box sos-accent"><i data-lucide="heart-handshake"></i></div>
+    <div>
+      <div style="font-size:15.5px;font-weight:700;">Workspace Seksi Sosial RT</div>
+      <div style="font-size:12px;color:var(--text-muted);">Kelola matriks iuran sosial warga &amp; buku kas santunan / kegiatan sosial</div>
+    </div>
+  </div>
+  <div class="ws-kpi-strip" id="sosKpiStrip"></div>
+</div>
 
+<div class="tabs-bar">
+  <button type="button" class="tab-btn active" data-sos-tab="matriks">
+    <i data-lucide="grid"></i>
+    <span>Matriks Iuran Sosial</span>
+  </button>
+  <button type="button" class="tab-btn" data-sos-tab="kas">
+    <i data-lucide="book-open"></i>
+    <span>Buku Kas Sosial</span>
+  </button>
+</div>
+
+<div id="sosLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat ruang kerja Sosial...</div>
+</div>
+
+<div id="sosTabMatriks" class="hidden">
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <div id="sosYearSelect"></div>
+      <div id="sosStatusFilter"></div>
+      <input type="text" id="sosSearchInput" class="form-input" style="width:210px;" placeholder="Cari no rumah / nama...">
+    </div>
+    <div class="ws-toolbar-right">
+      <button type="button" class="btn btn-secondary btn-sm" id="sosCreateYearBtn">
+        <i data-lucide="calendar-plus"></i>
+        <span>Buat Tahun Baru</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="matrix-wrap">
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th class="matrix-sticky-col">Warga / No Rumah</th>
+          <th class="text-right">Jan</th>
+          <th class="text-right">Feb</th>
+          <th class="text-right">Mar</th>
+          <th class="text-right">Apr</th>
+          <th class="text-right">Mei</th>
+          <th class="text-right">Jun</th>
+          <th class="text-right">Jul</th>
+          <th class="text-right">Agu</th>
+          <th class="text-right">Sep</th>
+          <th class="text-right">Okt</th>
+          <th class="text-right">Nov</th>
+          <th class="text-right">Des</th>
+          <th class="text-right">Total Tahun</th>
+        </tr>
+      </thead>
+      <tbody id="sosMatrixTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="sosTabKas" class="hidden">
+  <div class="ws-toolbar">
+    <div class="ws-toolbar-left">
+      <div id="sosKasYearFilter"></div>
+      <div id="sosKasJenisFilter"></div>
+      <input type="text" id="sosKasSearchInput" class="form-input" style="width:210px;" placeholder="Cari kategori / keterangan...">
+    </div>
+    <div class="ws-toolbar-right">
+      <button type="button" class="btn btn-primary btn-sm" id="sosAddKasBtn">
+        <i data-lucide="plus"></i>
+        <span>Catat Transaksi Sosial</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;">
+    <div class="table-wrap" style="border:0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Jenis</th>
+            <th>Kategori</th>
+            <th>Keterangan</th>
+            <th class="text-right">Nominal</th>
+            <th>Dicatat Oleh</th>
+            <th class="text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="sosKasTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>

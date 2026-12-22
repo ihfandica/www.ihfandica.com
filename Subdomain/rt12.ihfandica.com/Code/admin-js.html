@@ -1,0 +1,590 @@
+<script>
+(function() {
+  var adminState = {
+    data: null,
+    activeTab: 'warga',
+    roleFilter: 'ALL',
+    residentSearch: '',
+    logSearch: '',
+    posTam1: 'BEN',
+    posTam2: 'BEN',
+    posTam3: 'SOS'
+  };
+
+  function openResidentModal(existing) {
+    var isEdit = Boolean(existing);
+    var tariffs = (adminState.data && adminState.data.tariffList) || [];
+    var flags = isEdit ? (existing.flags || {}) : {
+      kas_rt: true,
+      meja: true,
+      arisan: true,
+      keamanan: true,
+      sosial: true,
+      air_1: false,
+      air_2: false,
+      air_tambahan: false,
+      tambahan_1: false,
+      tambahan_2: false,
+      tambahan_3: false
+    };
+
+    var checksHtml = '';
+    for (var i = 0; i < tariffs.length; i++) {
+      var t = tariffs[i];
+      var checkedAttr = flags[t.key] ? ' checked' : '';
+      checksHtml += '<label class="check-tile">';
+      checksHtml += '<input type="checkbox" data-flag-key="' + RT12.escHtml(t.key) + '"' + checkedAttr + '>';
+      checksHtml += '<span>' + RT12.escHtml(t.label) + ' <span class="mono" style="font-size:11px;color:var(--text-muted);">(' + RT12.formatRupiah(t.nominal) + ')</span></span>';
+      checksHtml += '</label>';
+    }
+
+    var body = '' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nomor Urut</label>' +
+      '<input type="number" id="resFormNo" class="form-input mono" value="' + RT12.escHtml(isEdit ? existing.no : ((adminState.data.residents.length) + 1)) + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nomor Rumah (ID Login)</label>' +
+      '<input type="text" id="resFormRumah" class="form-input mono" placeholder="Contoh: 386" value="' + RT12.escHtml(isEdit ? existing.noRumah : '') + '">' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nama Lengkap Warga</label>' +
+      '<input type="text" id="resFormNama" class="form-input" placeholder="Nama Kepala Keluarga" value="' + RT12.escHtml(isEdit ? existing.nama : '') + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nomor Telepon / WA</label>' +
+      '<input type="text" id="resFormTelp" class="form-input mono" placeholder="0812..." value="' + RT12.escHtml(isEdit ? existing.telepon : '') + '">' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">' + (isEdit ? 'Reset Sandi Baru (Kosongkan jika tidak diubah)' : 'Sandi Awal (Default: 123)') + '</label>' +
+      '<input type="text" id="resFormSandi" class="form-input mono" placeholder="' + (isEdit ? 'Biarkan kosong untuk tetap...' : '123') + '" value="' + (isEdit ? '' : '123') + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Hak Akses Pengurus</label>' +
+      '<div class="admin-check-grid">' +
+      '<label class="check-tile"><input type="checkbox" id="resRoleAdmin"' + (isEdit && existing.isAdmin ? ' checked' : '') + '><span>Admin Penuh</span></label>' +
+      '<label class="check-tile"><input type="checkbox" id="resRoleBend"' + (isEdit && existing.isBendahara ? ' checked' : '') + '><span>Bendahara</span></label>' +
+      '<label class="check-tile"><input type="checkbox" id="resRoleSos"' + (isEdit && existing.isSosial ? ' checked' : '') + '><span>Seksi Sosial</span></label>' +
+      '<label class="check-tile"><input type="checkbox" id="resRoleAir"' + (isEdit && existing.isAir ? ' checked' : '') + '><span>Koordinator Air</span></label>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Kepesertaan Pos Iuran Rumah Ini</label>' +
+      '<div class="admin-check-grid">' + checksHtml + '</div>' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="resModalCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="resModalSave">' + (isEdit ? 'Simpan Perubahan' : 'Simpan Warga Baru') + '</button>';
+
+    RT12.openModal(isEdit ? ('Edit Warga Rumah ' + existing.noRumah) : 'Tambah Warga Baru', body, footer, '580px');
+
+    document.getElementById('resModalCancel').onclick = RT12.closeModal;
+    document.getElementById('resModalSave').onclick = function() {
+      var updatedFlags = {};
+      document.querySelectorAll('#globalModalBox [data-flag-key]').forEach(function(cb) {
+        updatedFlags[cb.getAttribute('data-flag-key')] = cb.checked;
+      });
+      var payload = {
+        rowIndex: isEdit ? existing.rowIndex : 0,
+        no: document.getElementById('resFormNo').value,
+        noRumah: document.getElementById('resFormRumah').value.trim(),
+        nama: document.getElementById('resFormNama').value.trim(),
+        telepon: document.getElementById('resFormTelp').value.trim(),
+        sandi: document.getElementById('resFormSandi').value.trim(),
+        isAdmin: document.getElementById('resRoleAdmin').checked,
+        isBendahara: document.getElementById('resRoleBend').checked,
+        isSosial: document.getElementById('resRoleSos').checked,
+        isAir: document.getElementById('resRoleAir').checked,
+        flags: updatedFlags
+      };
+      if (!payload.noRumah || !payload.nama) {
+        RT12.toast('Nomor rumah dan nama wajib diisi.', 'error');
+        return;
+      }
+      var btn = document.getElementById('resModalSave');
+      btn.disabled = true;
+      RT12.runServer('saveResidentData', RT12.state.token, payload)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            RT12.syncWithServer(true);
+            initAdmin(true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menyimpan data warga.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function confirmDeleteResident(resObj) {
+    var body = '<p>Hapus data warga <strong>Rumah ' + RT12.escHtml(resObj.noRumah) + ' — ' + RT12.escHtml(resObj.nama) + '</strong> dari sheet Data?</p>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="delResCancel">Batal</button>' +
+      '<button type="button" class="btn btn-danger" id="delResConfirm">Ya, Hapus Warga</button>';
+    RT12.openModal('Konfirmasi Hapus Warga', body, footer, '410px');
+    document.getElementById('delResCancel').onclick = RT12.closeModal;
+    document.getElementById('delResConfirm').onclick = function() {
+      var btn = document.getElementById('delResConfirm');
+      btn.disabled = true;
+      RT12.runServer('deleteResidentData', RT12.state.token, resObj.rowIndex, resObj.noRumah)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            initAdmin(true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menghapus warga.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function renderResidentsTable() {
+    var tbody = document.getElementById('adminResidentsTbody');
+    if (!tbody || !adminState.data) return;
+    var list = adminState.data.residents || [];
+    var rf = adminState.roleFilter;
+    var q = adminState.residentSearch.toLowerCase();
+
+    var filtered = list.filter(function(r) {
+      if (rf === 'ADMIN' && !r.isAdmin) return false;
+      if (rf === 'PENGURUS' && !r.isAdmin && !r.isBendahara && !r.isSosial && !r.isAir) return false;
+      if (rf === 'WARGA' && (r.isAdmin || r.isBendahara || r.isSosial || r.isAir)) return false;
+      if (q) {
+        var hay = (r.noRumah + ' ' + r.nama + ' ' + r.telepon).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:24px;color:var(--text-muted);">Tidak ada data warga yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var w = filtered[i];
+      var badges = [];
+      if (w.isAdmin) badges.push('<span class="badge badge-danger">Admin</span>');
+      if (w.isBendahara) badges.push('<span class="badge badge-info">Bendahara</span>');
+      if (w.isSosial) badges.push('<span class="badge badge-success">Sosial</span>');
+      if (w.isAir) badges.push('<span class="badge badge-info">Air</span>');
+      if (badges.length === 0) badges.push('<span class="badge badge-neutral">Warga</span>');
+
+      html += '<tr>';
+      html += '<td class="mono">' + RT12.escHtml(w.no) + '</td>';
+      html += '<td class="mono" style="font-weight:700;">' + RT12.escHtml(w.noRumah) + '</td>';
+      html += '<td style="font-weight:600;">' + RT12.escHtml(w.nama) + '</td>';
+      html += '<td class="mono" style="font-size:12px;">' + RT12.escHtml(w.telepon || '-') + '</td>';
+      html += '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">' + badges.join('') + '</div></td>';
+      html += '<td class="text-right mono">' + RT12.formatRupiah(w.wajibBen) + '</td>';
+      html += '<td class="text-right mono">' + RT12.formatRupiah(w.wajibSos) + '</td>';
+      html += '<td class="text-right mono">' + RT12.formatRupiah(w.wajibAir || 0) + '</td>';
+      html += '<td class="text-center">' + (w.isHashed ? '<span class="badge badge-success">SHA-256</span>' : '<span class="badge badge-warning">Polos</span>') + '</td>';
+      html += '<td class="text-center"><div style="display:inline-flex;gap:4px;">';
+      html += '<button type="button" class="btn btn-secondary btn-icon btn-sm" data-edit-res="' + w.rowIndex + '" title="Edit Warga"><i data-lucide="pencil"></i></button>';
+      html += '<button type="button" class="btn btn-danger btn-icon btn-sm" data-del-res="' + w.rowIndex + '" title="Hapus Warga"><i data-lucide="trash-2"></i></button>';
+      html += '</div></td></tr>';
+    }
+    tbody.innerHTML = html;
+    RT12.refreshIcons();
+
+    tbody.querySelectorAll('[data-edit-res]').forEach(function(btn) {
+      btn.onclick = function() {
+        var rIdx = Number(btn.getAttribute('data-edit-res'));
+        var found = list.find(function(x) { return x.rowIndex === rIdx; });
+        if (found) openResidentModal(found);
+      };
+    });
+    tbody.querySelectorAll('[data-del-res]').forEach(function(btn) {
+      btn.onclick = function() {
+        var rIdx = Number(btn.getAttribute('data-del-res'));
+        var found = list.find(function(x) { return x.rowIndex === rIdx; });
+        if (found) confirmDeleteResident(found);
+      };
+    });
+  }
+
+  function openNotifModal(existing) {
+    var isEdit = Boolean(existing);
+    var todayStr = new Date().toISOString().substring(0, 10);
+    var body = '' +
+      '<div class="form-group">' +
+      '<label class="form-label">Judul Pengumuman</label>' +
+      '<input type="text" id="notifFormJudul" class="form-input" placeholder="Misal: Jadwal Kerja Bakti Minggu Ini" value="' + RT12.escHtml(isEdit ? existing.judul : '') + '">' +
+      '</div>' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Tipe Tampilan</label>' +
+      '<div id="notifFormTipeSelect"></div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Tanggal</label>' +
+      '<input type="date" id="notifFormTanggal" class="form-input mono" value="' + RT12.escHtml(isEdit && existing.tanggal ? existing.tanggal : todayStr) + '">' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Isi Pesan Pengumuman</label>' +
+      '<textarea id="notifFormPesan" class="form-input" rows="4" placeholder="Tulis pengumuman untuk seluruh warga...">' + RT12.escHtml(isEdit ? existing.pesan : '') + '</textarea>' +
+      '</div>' +
+      '<label class="check-tile"><input type="checkbox" id="notifFormAktif"' + (!isEdit || existing.aktif ? ' checked' : '') + '><span>Tampilkan Aktif di Dashboard Warga</span></label>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="notifModalCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="notifModalSave">Simpan Pengumuman</button>';
+
+    RT12.openModal(isEdit ? 'Edit Pengumuman Warga' : 'Buat Pengumuman Warga', body, footer, '480px');
+
+    var selectedTipe = isEdit ? (existing.tipe || 'info') : 'info';
+    RT12.renderCustomSelect('notifFormTipeSelect', [
+      { value: 'info', label: 'Info Umum (Biru)' },
+      { value: 'penting', label: 'Penting (Hijau Tosca)' },
+      { value: 'peringatan', label: 'Peringatan (Kuning)' }
+    ], selectedTipe, function(v) {
+      selectedTipe = v;
+    });
+
+    document.getElementById('notifModalCancel').onclick = RT12.closeModal;
+    document.getElementById('notifModalSave').onclick = function() {
+      var payload = {
+        id: isEdit ? existing.id : '',
+        judul: document.getElementById('notifFormJudul').value.trim(),
+        pesan: document.getElementById('notifFormPesan').value.trim(),
+        tipe: selectedTipe,
+        tanggal: document.getElementById('notifFormTanggal').value,
+        aktif: document.getElementById('notifFormAktif').checked
+      };
+      if (!payload.judul || !payload.pesan) {
+        RT12.toast('Judul dan isi pengumuman wajib diisi.', 'error');
+        return;
+      }
+      var btn = document.getElementById('notifModalSave');
+      btn.disabled = true;
+      RT12.runServer('saveAdminNotification', RT12.state.token, payload)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            RT12.syncWithServer(true);
+            initAdmin(true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menyimpan pengumuman.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function renderNotifTable() {
+    var tbody = document.getElementById('adminNotifTbody');
+    if (!tbody || !adminState.data || !adminState.data.conf) return;
+    var list = adminState.data.conf.NOTIFIKASI || [];
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:24px;color:var(--text-muted);">Belum ada pengumuman yang dibuat.</td></tr>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      var tipeBadge = n.tipe === 'peringatan'
+        ? '<span class="badge badge-warning">Peringatan</span>'
+        : (n.tipe === 'penting' ? '<span class="badge badge-success">Penting</span>' : '<span class="badge badge-info">Info</span>');
+      html += '<tr>';
+      html += '<td class="mono">' + RT12.escHtml(n.tanggal || '-') + '</td>';
+      html += '<td style="font-weight:700;">' + RT12.escHtml(n.judul) + '</td>';
+      html += '<td style="max-width:340px;white-space:pre-line;color:var(--text-secondary);">' + RT12.escHtml(n.pesan) + '</td>';
+      html += '<td class="text-center">' + tipeBadge + '</td>';
+      html += '<td class="text-center">' + (n.aktif ? '<span class="badge badge-success">Aktif</span>' : '<span class="badge badge-neutral">Nonaktif</span>') + '</td>';
+      html += '<td class="text-center"><div style="display:inline-flex;gap:4px;">';
+      html += '<button type="button" class="btn btn-secondary btn-icon btn-sm" data-edit-notif="' + RT12.escHtml(n.id) + '" title="Edit"><i data-lucide="pencil"></i></button>';
+      html += '<button type="button" class="btn btn-danger btn-icon btn-sm" data-del-notif="' + RT12.escHtml(n.id) + '" title="Hapus"><i data-lucide="trash-2"></i></button>';
+      html += '</div></td></tr>';
+    }
+    tbody.innerHTML = html;
+    RT12.refreshIcons();
+
+    tbody.querySelectorAll('[data-edit-notif]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-edit-notif');
+        var found = list.find(function(x) { return x.id === id; });
+        if (found) openNotifModal(found);
+      };
+    });
+    tbody.querySelectorAll('[data-del-notif]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-del-notif');
+        var found = list.find(function(x) { return x.id === id; });
+        if (!found) return;
+        var body = '<p>Hapus pengumuman <strong>' + RT12.escHtml(found.judul) + '</strong>?</p>';
+        var footer = '<button type="button" class="btn btn-secondary" id="delNtfCancel">Batal</button><button type="button" class="btn btn-danger" id="delNtfConfirm">Ya, Hapus</button>';
+        RT12.openModal('Hapus Pengumuman', body, footer, '390px');
+        document.getElementById('delNtfCancel').onclick = RT12.closeModal;
+        document.getElementById('delNtfConfirm').onclick = function() {
+          var b = document.getElementById('delNtfConfirm');
+          b.disabled = true;
+          RT12.runServer('deleteAdminNotification', RT12.state.token, found.id).then(function(res) {
+            b.disabled = false;
+            if (res && res.success) {
+              if (res.version) RT12.state.version = String(res.version);
+              RT12.toast(res.message, 'success');
+              RT12.closeModal();
+              RT12.syncWithServer(true);
+              initAdmin(true);
+            }
+          });
+        };
+      };
+    });
+  }
+
+  function populateConfForm() {
+    if (!adminState.data || !adminState.data.conf) return;
+    var c = adminState.data.conf;
+    document.getElementById('confNamaRt').value = c.NAMA_RT || 'RT 12';
+    document.getElementById('confLogoUrl').value = c.LOGO_URL || '';
+    document.getElementById('confFolderNotulen').value = c.FOLDER_NOTULEN_ID || '';
+    document.getElementById('confSaldoBen').value = c.SALDO_AWAL_BEN || 0;
+    document.getElementById('confSaldoSos').value = c.SALDO_AWAL_SOS || 0;
+    document.getElementById('confSaldoAir').value = c.SALDO_AWAL_AIR || 0;
+
+    document.getElementById('confTarifKasRt').value = c.TARIF_KAS_RT || 0;
+    document.getElementById('confTarifMeja').value = c.TARIF_MEJA || 0;
+    document.getElementById('confTarifArisan').value = c.TARIF_ARISAN || 0;
+    document.getElementById('confTarifKeamanan').value = c.TARIF_KEAMANAN || 0;
+    document.getElementById('confTarifSosial').value = c.TARIF_SOSIAL || 0;
+    document.getElementById('confTarifAir1').value = c.TARIF_AIR_1 !== undefined ? c.TARIF_AIR_1 : 15000;
+    document.getElementById('confTarifAir2').value = c.TARIF_AIR_2 !== undefined ? c.TARIF_AIR_2 : 30000;
+
+    document.getElementById('confLabelAirTam').value = (c.META_AIR_TAMBAHAN && c.META_AIR_TAMBAHAN.label) || 'Cadangan Air';
+    document.getElementById('confTarifAirTam').value = c.TARIF_AIR_TAMBAHAN || 0;
+
+    document.getElementById('confLabelTam1').value = (c.META_TAMBAHAN_1 && c.META_TAMBAHAN_1.label) || 'Cadangan 1';
+    document.getElementById('confTarifTam1').value = c.TARIF_TAMBAHAN_1 || 0;
+    adminState.posTam1 = (c.META_TAMBAHAN_1 && c.META_TAMBAHAN_1.kas) || 'BEN';
+
+    document.getElementById('confLabelTam2').value = (c.META_TAMBAHAN_2 && c.META_TAMBAHAN_2.label) || 'Cadangan 2';
+    document.getElementById('confTarifTam2').value = c.TARIF_TAMBAHAN_2 || 0;
+    adminState.posTam2 = (c.META_TAMBAHAN_2 && c.META_TAMBAHAN_2.kas) || 'BEN';
+
+    document.getElementById('confLabelTam3').value = (c.META_TAMBAHAN_3 && c.META_TAMBAHAN_3.label) || 'Cadangan 3';
+    document.getElementById('confTarifTam3').value = c.TARIF_TAMBAHAN_3 || 0;
+    adminState.posTam3 = (c.META_TAMBAHAN_3 && c.META_TAMBAHAN_3.kas) || 'SOS';
+
+    var kasOpts = [
+      { value: 'BEN', label: 'Kas Bendahara (BEN)' },
+      { value: 'SOS', label: 'Kas Sosial (SOS)' },
+      { value: 'AIR', label: 'Kas Air (AIR)' }
+    ];
+    RT12.renderCustomSelect('confPosTam1', kasOpts, adminState.posTam1, function(v) { adminState.posTam1 = v; });
+    RT12.renderCustomSelect('confPosTam2', kasOpts, adminState.posTam2, function(v) { adminState.posTam2 = v; });
+    RT12.renderCustomSelect('confPosTam3', kasOpts, adminState.posTam3, function(v) { adminState.posTam3 = v; });
+  }
+
+  function renderLogsTable() {
+    var tbody = document.getElementById('adminLogsTbody');
+    var badge = document.getElementById('adminLogCountBadge');
+    if (!tbody || !adminState.data) return;
+    var list = adminState.data.logs || [];
+    var q = adminState.logSearch.toLowerCase();
+    var filtered = list.filter(function(l) {
+      if (!q) return true;
+      var hay = (l.waktu + ' ' + l.noRumah + ' ' + l.nama + ' ' + l.modul + ' ' + l.aksi + ' ' + l.detail).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    badge.textContent = filtered.length + ' Log';
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:24px;color:var(--text-muted);">Belum ada rekaman aktivitas.</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var log = filtered[i];
+      html += '<tr>';
+      html += '<td class="mono" style="font-size:12px;">' + RT12.escHtml(log.waktu) + '</td>';
+      html += '<td style="font-weight:600;">' + RT12.escHtml(log.nama) + ' <span class="mono" style="color:var(--text-muted);">(' + RT12.escHtml(log.noRumah) + ')</span></td>';
+      html += '<td><span class="badge badge-neutral">' + RT12.escHtml(log.peran) + '</span></td>';
+      html += '<td style="font-weight:600;">' + RT12.escHtml(log.modul) + '</td>';
+      html += '<td><span class="badge badge-info">' + RT12.escHtml(log.aksi) + '</span></td>';
+      html += '<td style="color:var(--text-secondary);">' + RT12.escHtml(log.detail) + '</td>';
+      html += '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  function switchAdminTab(tabName) {
+    adminState.activeTab = tabName;
+    document.querySelectorAll('[data-admin-tab]').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === tabName);
+    });
+    document.getElementById('adminTabWarga').classList.toggle('hidden', tabName !== 'warga');
+    document.getElementById('adminTabNotif').classList.toggle('hidden', tabName !== 'notif');
+    document.getElementById('adminTabConf').classList.toggle('hidden', tabName !== 'conf');
+    document.getElementById('adminTabLogs').classList.toggle('hidden', tabName !== 'logs');
+    RT12.refreshIcons();
+  }
+
+  function renderAllAdmin() {
+    RT12.renderCustomSelect('adminRoleFilter', [
+      { value: 'ALL', label: 'Semua Peran' },
+      { value: 'ADMIN', label: 'Admin' },
+      { value: 'PENGURUS', label: 'Semua Pengurus' },
+      { value: 'WARGA', label: 'Warga Biasa' }
+    ], adminState.roleFilter, function(v) {
+      adminState.roleFilter = v;
+      renderResidentsTable();
+    });
+
+    renderResidentsTable();
+    renderNotifTable();
+    populateConfForm();
+    renderLogsTable();
+    switchAdminTab(adminState.activeTab);
+  }
+
+  var boundAdminEvents = false;
+  function initAdmin(forceReload) {
+    if (!boundAdminEvents) {
+      boundAdminEvents = true;
+      document.querySelectorAll('[data-admin-tab]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          switchAdminTab(btn.getAttribute('data-admin-tab'));
+        });
+      });
+      document.getElementById('adminResidentSearch').addEventListener('input', function(e) {
+        adminState.residentSearch = e.target.value;
+        renderResidentsTable();
+      });
+      document.getElementById('adminLogSearch').addEventListener('input', function(e) {
+        adminState.logSearch = e.target.value;
+        renderLogsTable();
+      });
+      document.getElementById('adminAddResidentBtn').addEventListener('click', function() {
+        openResidentModal(null);
+      });
+      document.getElementById('adminAddNotifBtn').addEventListener('click', function() {
+        openNotifModal(null);
+      });
+      document.getElementById('adminMigratePassBtn').addEventListener('click', function() {
+        var btn = document.getElementById('adminMigratePassBtn');
+        btn.disabled = true;
+        RT12.runServer('migrateAllPlainPasswords', RT12.state.token)
+          .then(function(res) {
+            btn.disabled = false;
+            if (res && res.success) {
+              RT12.toast(res.message, 'success');
+              initAdmin(true);
+            } else {
+              RT12.toast((res && res.message) || 'Gagal migrasi sandi.', 'error');
+            }
+          })
+          .catch(function() {
+            btn.disabled = false;
+          });
+      });
+
+      document.getElementById('adminConfForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var btn = document.getElementById('adminSaveConfBtn');
+        btn.disabled = true;
+        var payload = {
+          NAMA_RT: document.getElementById('confNamaRt').value.trim(),
+          LOGO_URL: document.getElementById('confLogoUrl').value.trim(),
+          FOLDER_NOTULEN_ID: document.getElementById('confFolderNotulen').value.trim(),
+          SALDO_AWAL_BEN: document.getElementById('confSaldoBen').value,
+          SALDO_AWAL_SOS: document.getElementById('confSaldoSos').value,
+          SALDO_AWAL_AIR: document.getElementById('confSaldoAir').value,
+          TARIF_KAS_RT: document.getElementById('confTarifKasRt').value,
+          TARIF_MEJA: document.getElementById('confTarifMeja').value,
+          TARIF_ARISAN: document.getElementById('confTarifArisan').value,
+          TARIF_KEAMANAN: document.getElementById('confTarifKeamanan').value,
+          TARIF_SOSIAL: document.getElementById('confTarifSosial').value,
+          TARIF_AIR_1: document.getElementById('confTarifAir1').value,
+          TARIF_AIR_2: document.getElementById('confTarifAir2').value,
+          LABEL_AIR_TAMBAHAN: document.getElementById('confLabelAirTam').value.trim(),
+          TARIF_AIR_TAMBAHAN: document.getElementById('confTarifAirTam').value,
+          LABEL_TAMBAHAN_1: document.getElementById('confLabelTam1').value.trim(),
+          TARIF_TAMBAHAN_1: document.getElementById('confTarifTam1').value,
+          POS_TAMBAHAN_1: adminState.posTam1,
+          LABEL_TAMBAHAN_2: document.getElementById('confLabelTam2').value.trim(),
+          TARIF_TAMBAHAN_2: document.getElementById('confTarifTam2').value,
+          POS_TAMBAHAN_2: adminState.posTam2,
+          LABEL_TAMBAHAN_3: document.getElementById('confLabelTam3').value.trim(),
+          TARIF_TAMBAHAN_3: document.getElementById('confTarifTam3').value,
+          POS_TAMBAHAN_3: adminState.posTam3
+        };
+        RT12.runServer('saveAdminConfSettings', RT12.state.token, payload)
+          .then(function(res) {
+            btn.disabled = false;
+            if (res && res.success) {
+              if (res.version) RT12.state.version = String(res.version);
+              RT12.toast(res.message, 'success');
+              RT12.syncWithServer(true);
+              initAdmin(true);
+            } else {
+              RT12.toast((res && res.message) || 'Gagal menyimpan konfigurasi.', 'error');
+            }
+          })
+          .catch(function() {
+            btn.disabled = false;
+          });
+      });
+    }
+
+    var loader = document.getElementById('adminLoader');
+    if (!forceReload) {
+      RT12.getCachedModule('ADMIN_DATA').then(function(cached) {
+        if (cached) {
+          adminState.data = cached;
+          loader.classList.add('hidden');
+          renderAllAdmin();
+        } else {
+          loader.classList.remove('hidden');
+          RT12.runServer('getAdminDashboardData', RT12.state.token).then(function(res) {
+            if (res && res.success) {
+              adminState.data = res;
+              RT12.setCachedModule('ADMIN_DATA', res);
+              loader.classList.add('hidden');
+              renderAllAdmin();
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      RT12.runServer('getAdminDashboardData', RT12.state.token).then(function(res) {
+        if (res && res.success) {
+          adminState.data = res;
+          RT12.setCachedModule('ADMIN_DATA', res);
+          loader.classList.add('hidden');
+          renderAllAdmin();
+        }
+      });
+    }
+  }
+
+  RT12.registerModule('admin', initAdmin);
+})();
+</script>

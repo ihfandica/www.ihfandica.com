@@ -1,1 +1,54 @@
-
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:js='false' b:layoutsVersion='3' expr:dir='data:blog.languageDirection' lang='id' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <meta charset='utf-8'/>
+  <meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover' name='viewport'/>
+  <meta content='#0f172a' name='theme-color'/>
+  <meta content='noindex, nofollow' name='robots'/>
+  <title><data:blog.pageTitle/></title>
+  <link href='https://raw.githubusercontent.com/ihfandica/www.ihfandica.com/rt12/Subdomain/rt12.ihfandica.com/Pictures/android-chrome-512x512.png' rel='icon' type='image/png'/>
+  <link href='https://raw.githubusercontent.com/ihfandica/www.ihfandica.com/rt12/Subdomain/rt12.ihfandica.com/Pictures/android-chrome-512x512.png' rel='apple-touch-icon'/>
+  <script>
+    (function() {
+      var url = window.location.href;
+      if (url.indexOf('?m=1') !== -1 || url.indexOf('&amp;m=1') !== -1) {
+        var cleanUrl = url.replace(/([?&amp;])m=1(&amp;|$)/, function(match, p1, p2) {
+          return p2 === '&amp;' ? p1 : '';
+        }).replace(/[?&amp;]$/, '');
+        if (window.history &amp;&amp; window.history.replaceState) {
+          window.history.replaceState(null, document.title, cleanUrl);
+        }
+      }
+    })();
+  </script>
+  <b:skin><![CDATA[
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f172a;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-shell-frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      display: block;
+      background-color: #0f172a;
+    }
+  ]]></b:skin>
+</head>
+<body>
+  <b:section id='main' showaddelement='no'/>
+  <iframe allow='clipboard-read; clipboard-write' class='app-shell-frame' id='rt12AppFrame' loading='eager' referrerpolicy='no-referrer-when-downgrade' src='https://script.google.com/macros/s/.../exec' title='Portal Warga RT 12'/>
+</body>
+</html>

@@ -1,0 +1,540 @@
+<script>
+(function() {
+  var airState = {
+    data: null,
+    activeTab: 'matriks',
+    selectedYear: '',
+    statusFilter: 'ALL',
+    searchQuery: '',
+    kasYearFilter: 'ALL',
+    kasJenisFilter: 'ALL',
+    kasSearch: ''
+  };
+
+  var MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var AIR_CATEGORIES = ['Token Listrik Pompa', 'Perawatan Sumur & Pompa', 'Perbaikan Pipa', 'Penerangan Jalan (PJU)', 'Meteran Air', 'Lainnya'];
+
+  function formatCompact(num) {
+    var n = Number(num) || 0;
+    if (n === 0) return '-';
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function renderKpis() {
+    var strip = document.getElementById('airKpiStrip');
+    if (!strip || !airState.data) return;
+    var yr = airState.selectedYear;
+    var rows = airState.data.rows || [];
+    var totIuranYr = 0;
+    for (var i = 0; i < rows.length; i++) {
+      totIuranYr += Number(rows[i].total) || 0;
+    }
+    var kasList = airState.data.kasEntries || [];
+    var totOutYr = 0;
+    for (var j = 0; j < kasList.length; j++) {
+      if (kasList[j].year === yr && kasList[j].isOut) {
+        totOutYr += kasList[j].nominal;
+      }
+    }
+
+    strip.innerHTML = '' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Saldo Kas AIR</div>' +
+      '<div class="ws-kpi-val" style="color:var(--accent-text);">' + RT12.formatRupiah(airState.data.saldoAktif) + '</div>' +
+      '</div>' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Iuran ' + yr + '</div>' +
+      '<div class="ws-kpi-val">' + RT12.formatRupiah(totIuranYr) + '</div>' +
+      '</div>' +
+      '<div class="ws-kpi-pill">' +
+      '<div class="ws-kpi-label">Keluar ' + yr + '</div>' +
+      '<div class="ws-kpi-val" style="color:var(--danger);">' + RT12.formatRupiah(totOutYr) + '</div>' +
+      '</div>';
+  }
+
+  function openCellEditModal(rowObj, monthIndex) {
+    var currentVal = Number(rowObj.months[monthIndex]) || 0;
+    var wajib = Number(rowObj.wajib) || 0;
+    var yr = airState.selectedYear;
+    var mName = MONTH_NAMES[monthIndex];
+
+    var quickBtns = '';
+    if (wajib > 0) {
+      quickBtns += '<button type="button" class="btn btn-primary btn-sm" id="airQuickFullBtn"><i data-lucide="check-circle"></i><span>Isi Wajib (' + RT12.formatRupiah(wajib) + ')</span></button>';
+    } else {
+      quickBtns += '<button type="button" class="btn btn-secondary btn-sm" id="airQuick15Btn"><span>Rp 15.000</span></button>';
+      quickBtns += '<button type="button" class="btn btn-secondary btn-sm" id="airQuick30Btn"><span>Rp 30.000</span></button>';
+    }
+    quickBtns += '<button type="button" class="btn btn-danger btn-sm" id="airQuickZeroBtn"><i data-lucide="eraser"></i><span>Kosongkan (Rp 0)</span></button>';
+
+    var body = '' +
+      '<div style="margin-bottom:12px;padding:10px 12px;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-color);">' +
+      '<div style="font-weight:700;">Rumah ' + RT12.escHtml(rowObj.noRumah) + ' — ' + RT12.escHtml(rowObj.nama) + '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Periode: <strong>' + mName + ' ' + yr + '</strong> • Tagihan Wajib Air: <span class="mono">' + RT12.formatRupiah(wajib) + '</span></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">' + quickBtns + '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Nominal Pembayaran Kustom (Rp)</label>' +
+      '<input type="number" id="airCellAmountInput" class="form-input mono" min="0" step="500" value="' + currentVal + '">' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="airCellCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="airCellSave">Simpan Nominal</button>';
+
+    RT12.openModal('Input Iuran Air', body, footer, '440px');
+
+    function submitCellValue(valToSave) {
+      var btns = document.querySelectorAll('#globalModalBox button');
+      btns.forEach(function(b) { b.disabled = true; });
+      RT12.runServer('saveAirMatrixCell', RT12.state.token, yr, rowObj.noRumah, monthIndex, valToSave)
+        .then(function(res) {
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadAirWorkspace(yr, true);
+          } else {
+            btns.forEach(function(b) { b.disabled = false; });
+            RT12.toast((res && res.message) || 'Gagal menyimpan.', 'error');
+          }
+        })
+        .catch(function() {
+          btns.forEach(function(b) { b.disabled = false; });
+        });
+    }
+
+    document.getElementById('airCellCancel').onclick = RT12.closeModal;
+    document.getElementById('airCellSave').onclick = function() {
+      submitCellValue(document.getElementById('airCellAmountInput').value);
+    };
+    var quickFull = document.getElementById('airQuickFullBtn');
+    if (quickFull) {
+      quickFull.onclick = function() { submitCellValue(wajib); };
+    }
+    var q15 = document.getElementById('airQuick15Btn');
+    if (q15) {
+      q15.onclick = function() { submitCellValue(15000); };
+    }
+    var q30 = document.getElementById('airQuick30Btn');
+    if (q30) {
+      q30.onclick = function() { submitCellValue(30000); };
+    }
+    document.getElementById('airQuickZeroBtn').onclick = function() {
+      submitCellValue(0);
+    };
+  }
+
+  function renderMatrixTable() {
+    var tbody = document.getElementById('airMatrixTbody');
+    if (!tbody || !airState.data) return;
+
+    var rows = airState.data.rows || [];
+    var q = airState.searchQuery.toLowerCase();
+    var st = airState.statusFilter;
+    var monthTotals = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var grandTotal = 0;
+    var html = '';
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (q && r.noRumah.toLowerCase().indexOf(q) === -1 && r.nama.toLowerCase().indexOf(q) === -1) {
+        continue;
+      }
+      var lunasCount = 0;
+      for (var m = 0; m < 12; m++) {
+        if (r.wajib > 0 && r.months[m] >= r.wajib) {
+          lunasCount++;
+        }
+      }
+      if (st === 'NON' && r.wajib > 0) continue;
+      if (st === 'LUNAS' && (r.wajib <= 0 || lunasCount < 12)) continue;
+      if (st === 'TUNGGAK' && (r.wajib <= 0 || lunasCount === 12)) continue;
+
+      html += '<tr>';
+      html += '<td class="matrix-sticky-col">';
+      html += '<div class="matrix-house-cell">';
+      html += '<span class="matrix-house-tag">' + RT12.escHtml(r.noRumah) + '</span>';
+      html += '<div class="matrix-resident-info">';
+      html += '<div class="matrix-resident-name" title="' + RT12.escHtml(r.nama) + '">' + RT12.escHtml(r.nama) + '</div>';
+      html += '<div class="matrix-resident-wajib">' + (r.wajib > 0 ? ('Wajib ' + formatCompact(r.wajib) + '/bln') : 'Non-Peserta') + '</div>';
+      html += '</div></div></td>';
+
+      for (var mIdx = 0; mIdx < 12; mIdx++) {
+        var val = Number(r.months[mIdx]) || 0;
+        monthTotals[mIdx] += val;
+        var cls = 'm-cell-btn';
+        if (r.wajib <= 0 && val === 0) {
+          cls += ' non-peserta';
+        } else if (r.wajib > 0 && val >= r.wajib) {
+          cls += ' paid-full';
+        } else if (val > 0) {
+          cls += ' paid-partial';
+        }
+        html += '<td><button type="button" class="' + cls + '" data-house="' + RT12.escHtml(r.noRumah) + '" data-month="' + mIdx + '">' + formatCompact(val) + '</button></td>';
+      }
+
+      grandTotal += r.total;
+      html += '<td class="text-right mono" style="font-weight:700;background:var(--bg-elevated);">' + formatCompact(r.total) + '</td>';
+      html += '</tr>';
+    }
+
+    html += '<tr style="background:var(--bg-elevated);font-weight:700;">';
+    html += '<td class="matrix-sticky-col" style="background:var(--bg-elevated);">TOTAL TERKUMPUL</td>';
+    for (var t = 0; t < 12; t++) {
+      html += '<td class="text-right mono">' + formatCompact(monthTotals[t]) + '</td>';
+    }
+    html += '<td class="text-right mono" style="color:var(--accent-text);">' + formatCompact(grandTotal) + '</td>';
+    html += '</tr>';
+
+    tbody.innerHTML = html;
+
+    tbody.querySelectorAll('.m-cell-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var hCode = btn.getAttribute('data-house');
+        var mNum = Number(btn.getAttribute('data-month'));
+        var targetRow = rows.find(function(item) {
+          return item.noRumah === hCode;
+        });
+        if (targetRow) {
+          openCellEditModal(targetRow, mNum);
+        }
+      });
+    });
+  }
+
+  function openKasModal(existingTx) {
+    var isEdit = Boolean(existingTx);
+    var todayStr = new Date().toISOString().substring(0, 10);
+    var initTgl = isEdit ? existingTx.tanggal : todayStr;
+    var initJenis = isEdit ? existingTx.jenis : 'Pengeluaran';
+    var initKat = isEdit ? existingTx.kategori : '';
+    var initNom = isEdit ? existingTx.nominal : '';
+    var initKet = isEdit ? existingTx.keterangan : '';
+
+    var chipsHtml = AIR_CATEGORIES.map(function(c) {
+      return '<button type="button" class="cat-chip-btn" data-cat="' + RT12.escHtml(c) + '">' + RT12.escHtml(c) + '</button>';
+    }).join('');
+
+    var body = '' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group">' +
+      '<label class="form-label">Tanggal Transaksi</label>' +
+      '<input type="date" id="airKasTgl" class="form-input mono" value="' + RT12.escHtml(initTgl) + '">' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Jenis Transaksi</label>' +
+      '<div id="airKasModalJenis"></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Kategori</label>' +
+      '<input type="text" id="airKasKat" class="form-input" placeholder="Misal: Token Listrik Pompa..." value="' + RT12.escHtml(initKat) + '">' +
+      '<div class="cat-chips">' + chipsHtml + '</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+      '<label class="form-label">Nominal (Rp)</label>' +
+      '<input type="number" id="airKasNom" class="form-input mono" min="1" step="500" placeholder="0" value="' + RT12.escHtml(initNom) + '">' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Keterangan Rinci</label>' +
+      '<input type="text" id="airKasKet" class="form-input" placeholder="Uraian pengeluaran / pemasukan air..." value="' + RT12.escHtml(initKet) + '">' +
+      '</div>';
+
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="airKasCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="airKasSave">' + (isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi') + '</button>';
+
+    RT12.openModal(isEdit ? 'Edit Transaksi Kas Air' : 'Catat Transaksi Kas Air', body, footer, '480px');
+
+    var selectedJenis = initJenis;
+    RT12.renderCustomSelect('airKasModalJenis', [
+      { value: 'Pengeluaran', label: 'Pengeluaran' },
+      { value: 'Pemasukan', label: 'Pemasukan Lain' }
+    ], selectedJenis, function(v) {
+      selectedJenis = v;
+    });
+
+    document.querySelectorAll('#globalModalBox .cat-chip-btn').forEach(function(chip) {
+      chip.onclick = function() {
+        document.getElementById('airKasKat').value = chip.getAttribute('data-cat');
+      };
+    });
+
+    document.getElementById('airKasCancel').onclick = RT12.closeModal;
+    document.getElementById('airKasSave').onclick = function() {
+      var payload = {
+        id: isEdit ? existingTx.id : '',
+        tanggal: document.getElementById('airKasTgl').value,
+        jenis: selectedJenis,
+        kategori: document.getElementById('airKasKat').value.trim(),
+        nominal: document.getElementById('airKasNom').value,
+        keterangan: document.getElementById('airKasKet').value.trim()
+      };
+      if (!payload.tanggal || Number(payload.nominal) <= 0) {
+        RT12.toast('Tanggal dan nominal wajib diisi dengan benar.', 'error');
+        return;
+      }
+      var btn = document.getElementById('airKasSave');
+      btn.disabled = true;
+      RT12.runServer('saveAirKasEntry', RT12.state.token, payload)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadAirWorkspace(airState.selectedYear, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menyimpan transaksi.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function confirmDeleteKas(txObj) {
+    var body = '<p>Hapus transaksi kas air <strong>' + RT12.escHtml(txObj.jenis) + ' — ' + RT12.escHtml(txObj.kategori) + '</strong> sebesar <strong class="mono">' + RT12.formatRupiah(txObj.nominal) + '</strong>?</p>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="airDelCancel">Batal</button>' +
+      '<button type="button" class="btn btn-danger" id="airDelConfirm">Ya, Hapus</button>';
+    RT12.openModal('Konfirmasi Hapus Transaksi', body, footer, '400px');
+    document.getElementById('airDelCancel').onclick = RT12.closeModal;
+    document.getElementById('airDelConfirm').onclick = function() {
+      var btn = document.getElementById('airDelConfirm');
+      btn.disabled = true;
+      RT12.runServer('deleteAirKasEntry', RT12.state.token, txObj.id)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadAirWorkspace(airState.selectedYear, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal menghapus.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function renderKasTable() {
+    var tbody = document.getElementById('airKasTbody');
+    if (!tbody || !airState.data) return;
+    var list = airState.data.kasEntries || [];
+    var yrF = airState.kasYearFilter;
+    var jnF = airState.kasJenisFilter;
+    var q = airState.kasSearch.toLowerCase();
+    var filtered = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (yrF !== 'ALL' && item.year !== yrF) continue;
+      if (jnF === 'IN' && item.isOut) continue;
+      if (jnF === 'OUT' && !item.isOut) continue;
+      if (q && item.kategori.toLowerCase().indexOf(q) === -1 && item.keterangan.toLowerCase().indexOf(q) === -1) continue;
+      filtered.push(item);
+    }
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:24px;color:var(--text-muted);">Belum ada catatan transaksi kas air yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var j = 0; j < filtered.length; j++) {
+      var tx = filtered[j];
+      html += '<tr>';
+      html += '<td class="mono">' + RT12.escHtml(tx.tanggal) + '</td>';
+      html += '<td>' + (tx.isOut ? '<span class="badge badge-danger">Pengeluaran</span>' : '<span class="badge badge-success">Pemasukan</span>') + '</td>';
+      html += '<td style="font-weight:600;">' + RT12.escHtml(tx.kategori) + '</td>';
+      html += '<td>' + RT12.escHtml(tx.keterangan || '-') + '</td>';
+      html += '<td class="text-right mono" style="font-weight:700;color:' + (tx.isOut ? 'var(--danger)' : 'var(--success)') + ';">' + RT12.formatRupiah(tx.nominal) + '</td>';
+      html += '<td style="font-size:12px;color:var(--text-muted);">' + RT12.escHtml(tx.dicatatOleh || '-') + '</td>';
+      html += '<td class="text-center">';
+      html += '<div style="display:inline-flex;gap:4px;">';
+      html += '<button type="button" class="btn btn-secondary btn-icon btn-sm" data-air-edit-kas="' + RT12.escHtml(tx.id) + '" title="Edit"><i data-lucide="pencil"></i></button>';
+      html += '<button type="button" class="btn btn-danger btn-icon btn-sm" data-air-del-kas="' + RT12.escHtml(tx.id) + '" title="Hapus"><i data-lucide="trash-2"></i></button>';
+      html += '</div></td></tr>';
+    }
+    tbody.innerHTML = html;
+    RT12.refreshIcons();
+
+    tbody.querySelectorAll('[data-air-edit-kas]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-air-edit-kas');
+        var found = list.find(function(x) { return x.id === id; });
+        if (found) openKasModal(found);
+      };
+    });
+    tbody.querySelectorAll('[data-air-del-kas]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-air-del-kas');
+        var found = list.find(function(x) { return x.id === id; });
+        if (found) confirmDeleteKas(found);
+      };
+    });
+  }
+
+  function openCreateYearModal() {
+    var nextYr = String(new Date().getFullYear() + 1);
+    var body = '' +
+      '<div class="form-group" style="margin-bottom:0;">' +
+      '<label class="form-label">Tahun Sheet Baru (Misal: 2028)</label>' +
+      '<input type="number" id="airNewYearInput" class="form-input mono" min="2020" max="2099" value="' + nextYr + '">' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Sistem otomatis menyusun daftar seluruh warga dari sheet Data beserta rumus total bulanan.</div>' +
+      '</div>';
+    var footer = '' +
+      '<button type="button" class="btn btn-secondary" id="airNewYrCancel">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="airNewYrSave">Buat Sheet AIR</button>';
+    RT12.openModal('Buat Matriks Iuran Air Tahun Baru', body, footer, '410px');
+    document.getElementById('airNewYrCancel').onclick = RT12.closeModal;
+    document.getElementById('airNewYrSave').onclick = function() {
+      var yrVal = document.getElementById('airNewYearInput').value.trim();
+      var btn = document.getElementById('airNewYrSave');
+      btn.disabled = true;
+      RT12.runServer('createAirYearSheet', RT12.state.token, yrVal)
+        .then(function(res) {
+          btn.disabled = false;
+          if (res && res.success) {
+            if (res.version) RT12.state.version = String(res.version);
+            RT12.toast(res.message, 'success');
+            RT12.closeModal();
+            loadAirWorkspace(yrVal, true);
+          } else {
+            RT12.toast((res && res.message) || 'Gagal membuat sheet.', 'error');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+        });
+    };
+  }
+
+  function switchAirTab(tabName) {
+    airState.activeTab = tabName;
+    document.querySelectorAll('[data-air-tab]').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-air-tab') === tabName);
+    });
+    document.getElementById('airTabMatriks').classList.toggle('hidden', tabName !== 'matriks');
+    document.getElementById('airTabKas').classList.toggle('hidden', tabName !== 'kas');
+    RT12.refreshIcons();
+  }
+
+  function renderAllAir() {
+    if (!airState.data) return;
+    airState.selectedYear = airState.data.activeYear;
+
+    var yearOpts = (airState.data.years || []).map(function(y) {
+      return { value: y, label: 'Tahun ' + y };
+    });
+    RT12.renderCustomSelect('airYearSelect', yearOpts, airState.selectedYear, function(val) {
+      loadAirWorkspace(val, false);
+    });
+
+    RT12.renderCustomSelect('airStatusFilter', [
+      { value: 'ALL', label: 'Semua Warga' },
+      { value: 'TUNGGAK', label: 'Belum Lunas' },
+      { value: 'LUNAS', label: 'Lunas 12 Bulan' },
+      { value: 'NON', label: 'Non-Peserta' }
+    ], airState.statusFilter, function(val) {
+      airState.statusFilter = val;
+      renderMatrixTable();
+    });
+
+    var kasYrOpts = [{ value: 'ALL', label: 'Semua Tahun' }].concat(yearOpts);
+    RT12.renderCustomSelect('airKasYearFilter', kasYrOpts, airState.kasYearFilter, function(val) {
+      airState.kasYearFilter = val;
+      renderKasTable();
+    });
+
+    RT12.renderCustomSelect('airKasJenisFilter', [
+      { value: 'ALL', label: 'Semua Transaksi' },
+      { value: 'OUT', label: 'Pengeluaran Saja' },
+      { value: 'IN', label: 'Pemasukan Lain' }
+    ], airState.kasJenisFilter, function(val) {
+      airState.kasJenisFilter = val;
+      renderKasTable();
+    });
+
+    renderKpis();
+    renderMatrixTable();
+    renderKasTable();
+    switchAirTab(airState.activeTab);
+  }
+
+  function loadAirWorkspace(year, bypassCache) {
+    var yrKey = year || airState.selectedYear || '';
+    var cacheKey = 'AIR_WS_' + (yrKey || 'DEFAULT');
+    var loader = document.getElementById('airLoader');
+
+    function applyRes(res) {
+      airState.data = res;
+      loader.classList.add('hidden');
+      renderAllAir();
+    }
+
+    if (!bypassCache) {
+      RT12.getCachedModule(cacheKey).then(function(cached) {
+        if (cached) {
+          applyRes(cached);
+        } else {
+          loader.classList.remove('hidden');
+          document.getElementById('airTabMatriks').classList.add('hidden');
+          document.getElementById('airTabKas').classList.add('hidden');
+          RT12.runServer('getAirWorkspace', RT12.state.token, yrKey).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('AIR_WS_' + res.activeYear, res);
+              if (!yrKey) RT12.setCachedModule('AIR_WS_DEFAULT', res);
+              applyRes(res);
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      document.getElementById('airTabMatriks').classList.add('hidden');
+      document.getElementById('airTabKas').classList.add('hidden');
+      RT12.runServer('getAirWorkspace', RT12.state.token, yrKey).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('AIR_WS_' + res.activeYear, res);
+          RT12.setCachedModule('AIR_WS_DEFAULT', res);
+          applyRes(res);
+        }
+      });
+    }
+  }
+
+  var boundEvents = false;
+  function initAir(forceReload) {
+    if (!boundEvents) {
+      boundEvents = true;
+      document.querySelectorAll('[data-air-tab]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          switchAirTab(btn.getAttribute('data-air-tab'));
+        });
+      });
+      document.getElementById('airSearchInput').addEventListener('input', function(e) {
+        airState.searchQuery = e.target.value;
+        renderMatrixTable();
+      });
+      document.getElementById('airKasSearchInput').addEventListener('input', function(e) {
+        airState.kasSearch = e.target.value;
+        renderKasTable();
+      });
+      document.getElementById('airAddKasBtn').addEventListener('click', function() {
+        openKasModal(null);
+      });
+      document.getElementById('airCreateYearBtn').addEventListener('click', openCreateYearModal);
+    }
+    loadAirWorkspace(airState.selectedYear, Boolean(forceReload));
+  }
+
+  RT12.registerModule('air', initAir);
+})();
+</script>

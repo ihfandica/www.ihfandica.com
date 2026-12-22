@@ -1,0 +1,39 @@
+<div class="ws-toolbar" style="margin-bottom:16px;">
+  <div class="ws-toolbar-left">
+    <div id="notulenYearFilter"></div>
+    <div id="notulenPeriodFilter"></div>
+    <input type="text" id="notulenSearchInput" class="form-input" style="width:220px;" placeholder="Cari judul / bulan notulen...">
+  </div>
+  <div class="ws-toolbar-right">
+    <span id="notulenCountBadge" class="badge badge-neutral mono">0 Dokumen</span>
+  </div>
+</div>
+
+<div id="notulenLoader" class="loader-box">
+  <div class="spinner"></div>
+  <div>Memuat daftar arsip notulen dari Google Drive...</div>
+</div>
+
+<div id="notulenGrid" class="notulen-grid hidden"></div>
+
+<div id="pdfReaderOverlay" class="pdf-reader-overlay">
+  <div class="pdf-reader-bar">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <button type="button" class="btn btn-secondary btn-sm" id="pdfCloseBtn">
+        <i data-lucide="arrow-left"></i>
+        <span>Tutup</span>
+      </button>
+      <div id="pdfReaderTitle" class="pdf-reader-title">Membaca Notulen</div>
+    </div>
+    <div class="pdf-reader-controls">
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" id="pdfZoomOutBtn" title="Perkecil">
+        <i data-lucide="zoom-out"></i>
+      </button>
+      <span id="pdfZoomLabel" class="mono" style="font-size:12px;min-width:44px;text-align:center;">100%</span>
+      <button type="button" class="btn btn-secondary btn-icon btn-sm" id="pdfZoomInBtn" title="Perbesar">
+        <i data-lucide="zoom-in"></i>
+      </button>
+    </div>
+  </div>
+  <div id="pdfStage" class="pdf-stage"></div>
+</div>

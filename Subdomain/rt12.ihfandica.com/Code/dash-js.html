@@ -1,1 +1,357 @@
+<script>
+(function() {
+  var dashState = {
+    data: null,
+    selectedYear: '',
+    selectedMonth: 'ALL'
+  };
 
+  var MONTH_OPTIONS = [
+    { value: 'ALL', label: 'Semua Bulan (1 Tahun)' },
+    { value: '1', label: 'Januari' },
+    { value: '2', label: 'Februari' },
+    { value: '3', label: 'Maret' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'Mei' },
+    { value: '6', label: 'Juni' },
+    { value: '7', label: 'Juli' },
+    { value: '8', label: 'Agustus' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'Oktober' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'Desember' }
+  ];
+
+  var PIE_COLORS = ['#0f766e', '#2563eb', '#0891b2', '#d97706', '#dc2626', '#7c3aed', '#059669', '#db2777'];
+
+  function renderNotifications() {
+    var box = document.getElementById('dashNotifContainer');
+    if (!box) return;
+    var list = (RT12.state.conf && RT12.state.conf.notifikasi) ? RT12.state.conf.notifikasi : [];
+    if (list.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      var tipe = (n.tipe === 'penting' || n.tipe === 'peringatan') ? n.tipe : 'info';
+      var icon = tipe === 'peringatan' ? 'alert-triangle' : (tipe === 'penting' ? 'megaphone' : 'info');
+      html += '<div class="notif-banner ' + tipe + '">';
+      html += '<div class="notif-icon"><i data-lucide="' + icon + '"></i></div>';
+      html += '<div class="notif-body">';
+      html += '<div class="notif-head">';
+      html += '<span class="notif-title">' + RT12.escHtml(n.judul || 'Pengumuman RT') + '</span>';
+      if (n.tanggal) {
+        html += '<span class="notif-date mono">' + RT12.escHtml(n.tanggal) + '</span>';
+      }
+      html += '</div>';
+      html += '<div class="notif-text">' + RT12.escHtml(n.pesan) + '</div>';
+      html += '</div></div>';
+    }
+    box.innerHTML = html;
+    RT12.refreshIcons();
+  }
+
+  function renderSvgPie(containerId, slices, centerTitle, centerValText) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    var validSlices = slices.filter(function(s) {
+      return Number(s.value) > 0;
+    });
+    var total = validSlices.reduce(function(acc, s) {
+      return acc + Number(s.value);
+    }, 0);
+
+    if (total <= 0) {
+      el.innerHTML = '<div style="padding:28px 12px;text-align:center;color:var(--text-muted);font-size:12.5px;">Belum ada nominal transaksi pada periode ini</div>';
+      return;
+    }
+
+    var radius = 58;
+    var circumference = 2 * Math.PI * radius;
+    var offset = 0;
+    var circlesHtml = '';
+
+    for (var i = 0; i < validSlices.length; i++) {
+      var slice = validSlices[i];
+      var pct = slice.value / total;
+      var dash = pct * circumference;
+      var color = slice.color || PIE_COLORS[i % PIE_COLORS.length];
+      circlesHtml += '<circle r="' + radius + '" cx="78" cy="78" fill="transparent" stroke="' + color + '" stroke-width="22" stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 78 78)"></circle>';
+      offset += dash;
+    }
+
+    var legendHtml = '';
+    for (var j = 0; j < validSlices.length; j++) {
+      var item = validSlices[j];
+      var itemPct = Math.round((item.value / total) * 100);
+      var itemColor = item.color || PIE_COLORS[j % PIE_COLORS.length];
+      legendHtml += '<div class="pie-legend-row">';
+      legendHtml += '<div class="pie-legend-left">';
+      legendHtml += '<span class="pie-dot" style="background:' + itemColor + '"></span>';
+      legendHtml += '<span class="pie-legend-name">' + RT12.escHtml(item.label) + ' (' + itemPct + '%)</span>';
+      legendHtml += '</div>';
+      legendHtml += '<span class="pie-legend-val">' + RT12.formatRupiah(item.value) + '</span>';
+      legendHtml += '</div>';
+    }
+
+    el.innerHTML = '' +
+      '<div class="pie-svg-box">' +
+      '<svg width="156" height="156" viewBox="0 0 156 156">' + circlesHtml + '</svg>' +
+      '<div class="pie-center-label">' +
+      '<span class="pie-center-title">' + RT12.escHtml(centerTitle) + '</span>' +
+      '<span class="pie-center-val">' + RT12.escHtml(centerValText) + '</span>' +
+      '</div></div>' +
+      '<div class="pie-legend">' + legendHtml + '</div>';
+  }
+
+  function buildMyDuesCardHtml(title, paid, wajib, lunasCount, badgeClass, btnId) {
+    var badge = wajib <= 0
+      ? '<span class="badge badge-neutral">Non-Peserta</span>'
+      : '<span class="badge ' + badgeClass + ' mono">' + lunasCount + '/12 Bln Lunas</span>';
+
+    return '' +
+      '<div class="my-dues-card">' +
+      '<div>' +
+      '<div style="font-size:12px;color:var(--text-muted);font-weight:600;">' + RT12.escHtml(title) + '</div>' +
+      '<div class="mono" style="font-size:15.5px;font-weight:700;margin-top:3px;">' + RT12.formatRupiah(paid) + ' <span style="font-size:11px;font-weight:400;color:var(--text-muted);">/ ' + RT12.formatRupiah(wajib * 12) + '</span></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">' +
+      badge +
+      '<button type="button" class="btn btn-secondary btn-sm" id="' + btnId + '">Rincian</button>' +
+      '</div></div>';
+  }
+
+  function renderMyDuesStrip() {
+    var strip = document.getElementById('dashMyDuesStrip');
+    if (!strip || !dashState.data) return;
+    var yr = dashState.selectedYear;
+    var rumah = RT12.state.user.noRumah;
+    var summary = (dashState.data.myDuesSummary && dashState.data.myDuesSummary[yr]) || {
+      wajibBen: 0,
+      paidBen: 0,
+      lunasBenCount: 0,
+      wajibSos: 0,
+      paidSos: 0,
+      lunasSosCount: 0,
+      wajibAir: 0,
+      paidAir: 0,
+      lunasAirCount: 0
+    };
+
+    strip.innerHTML = '' +
+      buildMyDuesCardHtml('Iuran Bendahara Rumah ' + rumah + ' (' + yr + ')', summary.paidBen, summary.wajibBen, summary.lunasBenCount, 'badge-info', 'dashGoIuranBen') +
+      buildMyDuesCardHtml('Iuran Sosial Rumah ' + rumah + ' (' + yr + ')', summary.paidSos, summary.wajibSos, summary.lunasSosCount, 'badge-success', 'dashGoIuranSos') +
+      buildMyDuesCardHtml('Iuran Air Rumah ' + rumah + ' (' + yr + ')', summary.paidAir, summary.wajibAir, summary.lunasAirCount, 'badge-info', 'dashGoIuranAir');
+
+    document.getElementById('dashGoIuranBen').onclick = function() { RT12.navigateTo('iuran', false); };
+    document.getElementById('dashGoIuranSos').onclick = function() { RT12.navigateTo('iuran', false); };
+    document.getElementById('dashGoIuranAir').onclick = function() { RT12.navigateTo('iuran', false); };
+  }
+
+  function renderDashboardView() {
+    if (!dashState.data) return;
+    renderMyDuesStrip();
+
+    var yr = dashState.selectedYear;
+    var mSel = dashState.selectedMonth;
+    var rows = dashState.data.monthlyByYear[yr] || [];
+
+    var sumBenIn = 0;
+    var sumBenOut = 0;
+    var sumSosIn = 0;
+    var sumSosOut = 0;
+    var sumAirIn = 0;
+    var sumAirOut = 0;
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (mSel === 'ALL' || String(r.month) === String(mSel)) {
+        sumBenIn += r.benIuran + r.benKasIn;
+        sumBenOut += r.benOut;
+        sumSosIn += r.sosIuran + r.sosKasIn;
+        sumSosOut += r.sosOut;
+        sumAirIn += (r.airIuran || 0) + (r.airKasIn || 0);
+        sumAirOut += (r.airOut || 0);
+      }
+    }
+
+    var totalMasukPeriode = sumBenIn + sumSosIn + sumAirIn;
+    var totalKeluarPeriode = sumBenOut + sumSosOut + sumAirOut;
+    var periodLabel = mSel === 'ALL' ? ('Tahun ' + yr) : (MONTH_OPTIONS.find(function(o) { return o.value === mSel; }).label + ' ' + yr);
+    var saldoAir = Number(dashState.data.saldoAir) || 0;
+
+    document.getElementById('dashStatGrid').innerHTML = '' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Saldo Kas Bendahara</span><i data-lucide="landmark"></i></div>' +
+      '<div class="stat-value">' + RT12.formatRupiah(dashState.data.saldoBen) + '</div>' +
+      '<div class="stat-sub">Akumulasi total kas operasional</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Saldo Kas Sosial</span><i data-lucide="heart-handshake"></i></div>' +
+      '<div class="stat-value">' + RT12.formatRupiah(dashState.data.saldoSos) + '</div>' +
+      '<div class="stat-sub">Akumulasi dana sosial aktif</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Saldo Kas Air</span><i data-lucide="droplets"></i></div>' +
+      '<div class="stat-value">' + RT12.formatRupiah(saldoAir) + '</div>' +
+      '<div class="stat-sub">Akumulasi dana iuran air</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Pemasukan (' + RT12.escHtml(periodLabel) + ')</span><i data-lucide="trending-up"></i></div>' +
+      '<div class="stat-value" style="color:var(--success);">' + RT12.formatRupiah(totalMasukPeriode) + '</div>' +
+      '<div class="stat-sub">BEN ' + RT12.formatRupiah(sumBenIn) + ' • SOS ' + RT12.formatRupiah(sumSosIn) + ' • AIR ' + RT12.formatRupiah(sumAirIn) + '</div>' +
+      '</div>' +
+      '<div class="stat-card">' +
+      '<div class="stat-label"><span>Pengeluaran (' + RT12.escHtml(periodLabel) + ')</span><i data-lucide="trending-down"></i></div>' +
+      '<div class="stat-value" style="color:var(--danger);">' + RT12.formatRupiah(totalKeluarPeriode) + '</div>' +
+      '<div class="stat-sub">BEN ' + RT12.formatRupiah(sumBenOut) + ' • SOS ' + RT12.formatRupiah(sumSosOut) + ' • AIR ' + RT12.formatRupiah(sumAirOut) + '</div>' +
+      '</div>';
+
+    var totalSaldoGabungan = Math.max(0, dashState.data.saldoBen) + Math.max(0, dashState.data.saldoSos) + Math.max(0, saldoAir);
+    renderSvgPie('pieSaldoContainer', [
+      { label: 'Kas Bendahara', value: Math.max(0, dashState.data.saldoBen), color: '#0f766e' },
+      { label: 'Kas Sosial', value: Math.max(0, dashState.data.saldoSos), color: '#2563eb' },
+      { label: 'Kas Air', value: Math.max(0, saldoAir), color: '#0891b2' }
+    ], 'Total Kas', RT12.formatRupiah(totalSaldoGabungan));
+
+    renderSvgPie('pieFlowContainer', [
+      { label: 'Masuk BEN', value: sumBenIn, color: '#16a34a' },
+      { label: 'Masuk SOS', value: sumSosIn, color: '#2563eb' },
+      { label: 'Masuk AIR', value: sumAirIn, color: '#0891b2' },
+      { label: 'Keluar BEN', value: sumBenOut, color: '#dc2626' },
+      { label: 'Keluar SOS', value: sumSosOut, color: '#d97706' },
+      { label: 'Keluar AIR', value: sumAirOut, color: '#7c3aed' }
+    ], 'Selisih', RT12.formatRupiah(totalMasukPeriode - totalKeluarPeriode));
+
+    var catMap = {};
+    var entries = dashState.data.expenseEntries || [];
+    for (var e = 0; e < entries.length; e++) {
+      var ent = entries[e];
+      if (ent.year === yr && (mSel === 'ALL' || String(ent.month) === String(mSel))) {
+        var tag = ent.kas === 'Bendahara' ? 'BEN' : (ent.kas === 'Sosial' ? 'SOS' : 'AIR');
+        var key = ent.kategori + ' (' + tag + ')';
+        catMap[key] = (catMap[key] || 0) + ent.nominal;
+      }
+    }
+    var catSlices = Object.keys(catMap).map(function(k) {
+      return { label: k, value: catMap[k] };
+    }).sort(function(a, b) {
+      return b.value - a.value;
+    });
+    renderSvgPie('pieExpenseContainer', catSlices, 'Total Keluar', RT12.formatRupiah(totalKeluarPeriode));
+
+    document.getElementById('dashTableTitle').textContent = 'Rekapitulasi Pemasukan & Pengeluaran Tahun ' + yr;
+    var tbodyHtml = '';
+    var totBIn = 0;
+    var totBOut = 0;
+    var totSIn = 0;
+    var totSOut = 0;
+    var totAIn = 0;
+    var totAOut = 0;
+
+    for (var mIdx = 0; mIdx < rows.length; mIdx++) {
+      var row = rows[mIdx];
+      var isHighlighted = mSel !== 'ALL' && String(row.month) === String(mSel);
+      var mBenIn = row.benIuran + row.benKasIn;
+      var mSosIn = row.sosIuran + row.sosKasIn;
+      var mAirIn = (row.airIuran || 0) + (row.airKasIn || 0);
+      var mAirOut = row.airOut || 0;
+      var net = (mBenIn + mSosIn + mAirIn) - (row.benOut + row.sosOut + mAirOut);
+
+      totBIn += mBenIn;
+      totBOut += row.benOut;
+      totSIn += mSosIn;
+      totSOut += row.sosOut;
+      totAIn += mAirIn;
+      totAOut += mAirOut;
+
+      tbodyHtml += '<tr' + (isHighlighted ? ' style="background:var(--accent-soft);"' : '') + '>';
+      tbodyHtml += '<td style="font-weight:600;">' + RT12.escHtml(row.label) + ' ' + yr + '</td>';
+      tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(mBenIn) + '</td>';
+      tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(row.benOut) + '</td>';
+      tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(mSosIn) + '</td>';
+      tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(row.sosOut) + '</td>';
+      tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(mAirIn) + '</td>';
+      tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(mAirOut) + '</td>';
+      tbodyHtml += '<td class="text-right mono" style="font-weight:700;color:' + (net >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + RT12.formatRupiah(net) + '</td>';
+      tbodyHtml += '</tr>';
+    }
+
+    var grandNet = (totBIn + totSIn + totAIn) - (totBOut + totSOut + totAOut);
+    tbodyHtml += '<tr style="background:var(--bg-elevated);font-weight:700;">';
+    tbodyHtml += '<td>TOTAL ' + yr + '</td>';
+    tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(totBIn) + '</td>';
+    tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(totBOut) + '</td>';
+    tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(totSIn) + '</td>';
+    tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(totSOut) + '</td>';
+    tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(totAIn) + '</td>';
+    tbodyHtml += '<td class="text-right mono" style="color:var(--danger);">' + RT12.formatRupiah(totAOut) + '</td>';
+    tbodyHtml += '<td class="text-right mono">' + RT12.formatRupiah(grandNet) + '</td>';
+    tbodyHtml += '</tr>';
+
+    document.getElementById('dashMonthlyTbody').innerHTML = tbodyHtml;
+    RT12.refreshIcons();
+  }
+
+  function setupFilters() {
+    var yearOpts = (dashState.data.years || []).map(function(y) {
+      return { value: y, label: 'Tahun ' + y };
+    });
+    if (!dashState.selectedYear || dashState.data.years.indexOf(dashState.selectedYear) === -1) {
+      dashState.selectedYear = dashState.data.defaultYear;
+    }
+    RT12.renderCustomSelect('dashYearSelect', yearOpts, dashState.selectedYear, function(val) {
+      dashState.selectedYear = val;
+      renderDashboardView();
+    });
+    RT12.renderCustomSelect('dashMonthSelect', MONTH_OPTIONS, dashState.selectedMonth, function(val) {
+      dashState.selectedMonth = val;
+      renderDashboardView();
+    });
+  }
+
+  function initDash(forceReload) {
+    renderNotifications();
+    var loader = document.getElementById('dashLoader');
+    var content = document.getElementById('dashMainContent');
+
+    function applyPayload(payload) {
+      dashState.data = payload;
+      loader.classList.add('hidden');
+      content.classList.remove('hidden');
+      setupFilters();
+      renderDashboardView();
+    }
+
+    if (!forceReload) {
+      RT12.getCachedModule('DASH_DATA').then(function(cached) {
+        if (cached) {
+          applyPayload(cached);
+        } else {
+          loader.classList.remove('hidden');
+          content.classList.add('hidden');
+          RT12.runServer('getDashboardData', RT12.state.token).then(function(res) {
+            if (res && res.success) {
+              RT12.setCachedModule('DASH_DATA', res);
+              applyPayload(res);
+            }
+          });
+        }
+      });
+    } else {
+      loader.classList.remove('hidden');
+      content.classList.add('hidden');
+      RT12.runServer('getDashboardData', RT12.state.token).then(function(res) {
+        if (res && res.success) {
+          RT12.setCachedModule('DASH_DATA', res);
+          applyPayload(res);
+        }
+      });
+    }
+  }
+
+  RT12.registerModule('dash', initDash);
+})();
+</script>
