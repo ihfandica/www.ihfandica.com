@@ -5,6 +5,7 @@
   <meta charset='utf-8'/>
   <meta content='width=device-width, initial-scale=1.0' name='viewport'/>
   <meta content='noindex, nofollow' name='robots'/>
+  <meta content='#22262d' name='theme-color'/>
   <title>Under Construction</title>
   <script type='text/javascript'>
     //<![CDATA[
@@ -17,39 +18,195 @@
           window.history.replaceState(null, "", cleanUrl);
         }
       }
+
+      var COOKIE_NAME = "ihf_theme";
+      var LS_KEY = "uc-theme";
+      var VALID_MODES = ["default", "dark", "light"];
+      var isValidMode = function (val) {
+        return VALID_MODES.indexOf(val) !== -1;
+      };
+      var mediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+      var toVisualTheme = function (mode) {
+        if (mode === "dark" || mode === "light") return mode;
+        return mediaQuery && mediaQuery.matches ? "dark" : "light";
+      };
+
+      var applyMode = function (mode) {
+        var root = document.documentElement;
+        var visual = toVisualTheme(mode);
+        root.dataset.themeMode = mode;
+        root.dataset.theme = visual;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", visual === "light" ? "#fcfcfd" : "#22262d");
+        }
+      };
+
+      var getStorage = function () {
+        try {
+          return localStorage.getItem(LS_KEY);
+        } catch (e) {
+          return null;
+        }
+      };
+
+      var setStorage = function (val) {
+        try {
+          if (localStorage.getItem(LS_KEY) !== val) {
+            localStorage.setItem(LS_KEY, val);
+          }
+        } catch (e) {}
+      };
+
+      var getCookie = function (name) {
+        var parts = document.cookie ? document.cookie.split(";") : [];
+        var fallback = null;
+        for (var i = 0; i < parts.length; i++) {
+          var eq = parts[i].indexOf("=");
+          if (eq === -1) continue;
+          if (parts[i].slice(0, eq).trim() !== name) continue;
+          var raw = parts[i].slice(eq + 1).trim();
+          var val = raw;
+          try {
+            val = decodeURIComponent(raw);
+          } catch (e) {}
+          if (isValidMode(val)) return val;
+          fallback = val;
+        }
+        return fallback;
+      };
+
+      var isIhf =
+        location.hostname === "ihfandica.com" ||
+        location.hostname.endsWith(".ihfandica.com");
+
+      var setThemeCookie = function (val) {
+        if (!isValidMode(val)) return;
+        var secure = location.protocol === "https:" ? "; Secure" : "";
+        if (isIhf) {
+          document.cookie = COOKIE_NAME + "=; path=/; max-age=0" + secure;
+        }
+        var domain = isIhf ? "; domain=.ihfandica.com" : "";
+        document.cookie = COOKIE_NAME + "=" + encodeURIComponent(val) + "; path=/; max-age=31536000; SameSite=Lax" + domain + secure;
+      };
+
+      var getCurrentMode = function () {
+        var fromCookie = getCookie(COOKIE_NAME);
+        if (isValidMode(fromCookie)) return fromCookie;
+        var fromStorage = getStorage();
+        if (isValidMode(fromStorage)) return fromStorage;
+        return "default";
+      };
+
+      var resolveMode = function () {
+        var params = new URLSearchParams(location.search);
+        var fromUrl = params.get("theme");
+        if (isValidMode(fromUrl)) {
+          setThemeCookie(fromUrl);
+          setStorage(fromUrl);
+          return fromUrl;
+        }
+        var fromCookie = getCookie(COOKIE_NAME);
+        if (isValidMode(fromCookie)) {
+          setStorage(fromCookie);
+          return fromCookie;
+        }
+        var fromStorage = getStorage();
+        if (isValidMode(fromStorage)) return fromStorage;
+        return "default";
+      };
+
+      var syncTheme = function () {
+        var fromCookie = getCookie(COOKIE_NAME);
+        if (!isValidMode(fromCookie)) return;
+        var root = document.documentElement;
+        var nextVisual = toVisualTheme(fromCookie);
+        setStorage(fromCookie);
+        if (root.dataset.themeMode === fromCookie && root.dataset.theme === nextVisual) return;
+        applyMode(fromCookie);
+      };
+
+      applyMode(resolveMode());
+
+      if (mediaQuery) {
+        var onSchemeChange = function () {
+          if (getCurrentMode() === "default") applyMode("default");
+        };
+        if (mediaQuery.addEventListener) {
+          mediaQuery.addEventListener("change", onSchemeChange);
+        } else if (mediaQuery.addListener) {
+          mediaQuery.addListener(onSchemeChange);
+        }
+      }
+
+      window.addEventListener("pageshow", syncTheme);
+      window.addEventListener("focus", syncTheme);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) syncTheme();
+      });
     })();
     //]]>
   </script>
   <link href='https://fonts.googleapis.com' rel='preconnect'/>
   <link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
-  <link href='https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&amp;family=Inter:wght@400;500;600;700&amp;display=swap' rel='stylesheet'/>
+  <link href='https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Fira+Mono:wght@400;500;700&amp;family=Fira+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap' rel='stylesheet'/>
   <b:skin><![CDATA[
     :root {
-      --bg-color: #F6F7FB;
-      --dot-color: #DCDFE8;
-      --card-bg: #FFFFFF;
-      --text-primary: #14151A;
-      --text-secondary: #525866;
-      --border-color: #14151A;
-      --accent: #8875F5;
+      color-scheme: light;
+      --bg-color: #fcfcfd;
+      --dot-color: #e3e6ed;
+      --card-bg: #ffffff;
+      --text-primary: #1f2329;
+      --text-secondary: #5f6672;
+      --border-color: #dcdfe7;
+      --border-subtle: #e3e6ed;
+      --accent: #8875f5;
+      --accent-text: #5d47d9;
       --accent-soft: rgba(136, 117, 245, 0.12);
-      --clock-bg: #F8F9FC;
-      --shadow-color: #14151A;
+      --accent-border: rgba(136, 117, 245, 0.34);
+      --clock-bg: #f2f4f7;
+      --shadow-color: #eceef4;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-num: 'Fira Sans', 'Inter', sans-serif;
+      --font-mono-num: 'Fira Mono', monospace;
+      --font-code: 'Fira Code', monospace;
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-color: #0E1015;
-        --dot-color: #1E222D;
-        --card-bg: #161922;
-        --text-primary: #F3F4F6;
-        --text-secondary: #9CA3AF;
-        --border-color: #2E3446;
-        --accent: #8875F5;
+      :root:not([data-theme='light']) {
+        color-scheme: dark;
+        --bg-color: #22262d;
+        --dot-color: #35393f;
+        --card-bg: #2d3138;
+        --text-primary: #d9e2f0;
+        --text-secondary: #d9e2f0b3;
+        --border-color: #3e434b;
+        --border-subtle: #35393f;
+        --accent: #8875f5;
+        --accent-text: #a596fb;
         --accent-soft: rgba(136, 117, 245, 0.18);
-        --clock-bg: #10131A;
-        --shadow-color: #8875F5;
+        --accent-border: rgba(136, 117, 245, 0.4);
+        --clock-bg: #22262d;
+        --shadow-color: #161c24;
       }
+    }
+
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --bg-color: #22262d;
+      --dot-color: #35393f;
+      --card-bg: #2d3138;
+      --text-primary: #d9e2f0;
+      --text-secondary: #d9e2f0b3;
+      --border-color: #3e434b;
+      --border-subtle: #35393f;
+      --accent: #8875f5;
+      --accent-text: #a596fb;
+      --accent-soft: rgba(136, 117, 245, 0.18);
+      --accent-border: rgba(136, 117, 245, 0.4);
+      --clock-bg: #22262d;
+      --shadow-color: #161c24;
     }
 
     * {
@@ -59,8 +216,8 @@
     }
 
     html, body {
-      height: 100%;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100%;
+      font-family: var(--font-sans);
       background-color: var(--bg-color);
       background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
       background-size: 22px 22px;
@@ -83,12 +240,12 @@
       max-width: 540px;
       background: var(--card-bg);
       border: 1.5px solid var(--border-color);
-      border-radius: 18px;
-      box-shadow: 6px 6px 0px var(--shadow-color);
+      border-radius: 16px;
+      box-shadow: 5px 5px 0 0 var(--shadow-color);
       padding: 2.25rem 2rem;
       position: relative;
       overflow: hidden;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .status-bar {
@@ -105,13 +262,14 @@
       align-items: center;
       gap: 0.5rem;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-text);
+      font-family: var(--font-num);
       font-size: 0.78rem;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       padding: 0.4rem 0.85rem;
       border-radius: 999px;
-      border: 1px solid rgba(136, 117, 245, 0.35);
+      border: 1px solid var(--accent-border);
     }
 
     .pulse-dot {
@@ -128,13 +286,13 @@
     }
 
     .domain-tag {
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-code);
       font-size: 0.78rem;
       color: var(--text-secondary);
       background: var(--clock-bg);
       padding: 0.35rem 0.7rem;
       border-radius: 8px;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border-subtle);
     }
 
     .datetime-box {
@@ -146,9 +304,10 @@
     }
 
     .date-display {
+      font-family: var(--font-num);
       font-size: 0.92rem;
       font-weight: 600;
-      color: var(--accent);
+      color: var(--accent-text);
       margin-bottom: 0.35rem;
       text-transform: capitalize;
     }
@@ -162,22 +321,23 @@
     }
 
     .time-display {
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-mono-num);
       font-size: clamp(1.85rem, 5vw, 2.45rem);
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
       color: var(--text-primary);
     }
 
     .tz-display {
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-code);
       font-size: 0.78rem;
       font-weight: 500;
       color: var(--text-secondary);
     }
 
     .content-title {
+      font-family: var(--font-num);
       font-size: clamp(1.35rem, 3.5vw, 1.65rem);
       font-weight: 700;
       line-height: 1.3;
@@ -186,6 +346,7 @@
     }
 
     .content-desc {
+      font-family: var(--font-sans);
       font-size: 0.97rem;
       line-height: 1.65;
       color: var(--text-secondary);
@@ -198,7 +359,7 @@
       background: var(--clock-bg);
       border-radius: 999px;
       overflow: hidden;
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border-subtle);
     }
 
     .progress-fill {
@@ -231,23 +392,25 @@
       background: var(--card-bg);
       color: var(--text-primary);
       text-decoration: none;
+      font-family: var(--font-num);
       font-size: 0.9rem;
       font-weight: 600;
       border: 1.5px solid var(--border-color);
       border-radius: 12px;
-      box-shadow: 3px 3px 0px var(--shadow-color);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      box-shadow: 4px 4px 0 0 var(--shadow-color);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     }
 
     .home-link:hover {
       transform: translate(-2px, -2px);
-      box-shadow: 5px 5px 0px var(--accent);
+      box-shadow: 6px 6px 0 0 var(--accent-soft);
       border-color: var(--accent);
+      color: var(--accent-text);
     }
 
     .home-link:active {
       transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0px var(--shadow-color);
+      box-shadow: 1px 1px 0 0 var(--shadow-color);
     }
 
     .home-link svg {
@@ -264,7 +427,7 @@
     @media (max-width: 480px) {
       .card {
         padding: 1.65rem 1.35rem;
-        box-shadow: 4px 4px 0px var(--shadow-color);
+        box-shadow: 4px 4px 0 0 var(--shadow-color);
       }
       .datetime-box {
         padding: 1rem 1.1rem;
