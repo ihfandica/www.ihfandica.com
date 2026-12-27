@@ -141,14 +141,19 @@
       --quote-buddha-border: rgba(21, 128, 61, 0.22);
       --quote-buddha-bar: linear-gradient(180deg, #10b981, #14b8a6);
 
+      --quote-sujiwo-bg: linear-gradient(145deg, rgba(245, 243, 255, 0.88), rgba(255, 255, 255, 0.76));
+      --quote-sujiwo-border: rgba(109, 40, 217, 0.22);
+      --quote-sujiwo-bar: linear-gradient(180deg, #8b5cf6, #c084fc);
+
+      --quote-alkitab-bg: linear-gradient(145deg, rgba(254, 249, 195, 0.86), rgba(255, 255, 255, 0.76));
+      --quote-alkitab-border: rgba(202, 138, 4, 0.24);
+      --quote-alkitab-bar: linear-gradient(180deg, #eab308, #f59e0b);
+
       --quote-hadith-bg: linear-gradient(155deg, rgba(255, 251, 235, 0.88), rgba(240, 249, 255, 0.84));
       --quote-hadith-border: rgba(217, 119, 6, 0.34);
 
       --highlight-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.76) 0%, rgba(224, 242, 254, 0.76) 100%);
       --highlight-border: rgba(217, 119, 6, 0.35);
-
-      --insight-bg: rgba(255, 241, 242, 0.72);
-      --insight-border: rgba(190, 18, 60, 0.22);
 
       --greeting-bg: rgba(224, 242, 254, 0.75);
       --greeting-border: rgba(14, 165, 233, 0.28);
@@ -250,14 +255,19 @@
       --quote-buddha-border: rgba(134, 239, 172, 0.28);
       --quote-buddha-bar: linear-gradient(180deg, #34d399, #5eead4);
 
+      --quote-sujiwo-bg: linear-gradient(145deg, rgba(44, 28, 76, 0.72), rgba(22, 26, 54, 0.76));
+      --quote-sujiwo-border: rgba(196, 181, 253, 0.28);
+      --quote-sujiwo-bar: linear-gradient(180deg, #a78bfa, #d8b4fe);
+
+      --quote-alkitab-bg: linear-gradient(145deg, rgba(54, 42, 18, 0.72), rgba(20, 28, 54, 0.76));
+      --quote-alkitab-border: rgba(250, 204, 21, 0.28);
+      --quote-alkitab-bar: linear-gradient(180deg, #facc15, #fb923c);
+
       --quote-hadith-bg: linear-gradient(155deg, rgba(42, 34, 26, 0.74), rgba(16, 36, 62, 0.76));
       --quote-hadith-border: rgba(252, 211, 77, 0.36);
 
       --highlight-bg: linear-gradient(135deg, rgba(120, 53, 15, 0.3) 0%, rgba(12, 74, 110, 0.38) 100%);
       --highlight-border: rgba(252, 211, 77, 0.34);
-
-      --insight-bg: rgba(76, 29, 50, 0.42);
-      --insight-border: rgba(253, 164, 175, 0.3);
 
       --greeting-bg: rgba(56, 189, 248, 0.14);
       --greeting-border: rgba(125, 211, 252, 0.3);
@@ -1021,6 +1031,23 @@
     .quote-buddha .quote-text-sanskrit { color: var(--accent-emerald); }
     .quote-buddha .quote-source { color: var(--accent-emerald); }
 
+    .quote-sujiwo {
+      background: var(--quote-sujiwo-bg);
+      border: 1px solid var(--quote-sujiwo-border);
+    }
+    .quote-sujiwo::before { background: var(--quote-sujiwo-bar); }
+    .quote-sujiwo .quote-mark-svg { color: var(--accent-violet); }
+    .quote-sujiwo .quote-source { color: var(--accent-violet); }
+    .quote-sujiwo .quote-text-serif { margin-bottom: 8px; }
+
+    .quote-alkitab {
+      background: var(--quote-alkitab-bg);
+      border: 1px solid var(--quote-alkitab-border);
+    }
+    .quote-alkitab::before { background: var(--quote-alkitab-bar); }
+    .quote-alkitab .quote-mark-svg { color: var(--accent-gold); }
+    .quote-alkitab .quote-source { color: var(--accent-gold); }
+
     .quote-hadith {
       background: var(--quote-hadith-bg);
       border: 1px solid var(--quote-hadith-border);
@@ -1176,16 +1203,6 @@
       text-align-last: left;
       overflow-wrap: break-word;
       hyphens: none;
-    }
-
-    .insight-note {
-      display: inline;
-      padding: 1px 3px;
-      border-radius: 6px;
-      background: var(--insight-bg);
-      border-bottom: 1.5px solid var(--insight-border);
-      box-decoration-break: clone;
-      -webkit-box-decoration-break: clone;
     }
 
     .bottom-waves {
@@ -1663,7 +1680,26 @@
         <cite class='quote-source'>— Emha Ainun Nadjib</cite>
       </blockquote>
 
-      <p class='story-p'>Pada tahap ini, seorang pemimpin juga di harapkan menjadi pribadi yang berderma, dermawan atau ber-dharma. Ia yang murah hati dan ringan tangan untuk berbagi apa yang ia miliki pada jalan kehidupan yang lurus. Berbagi tidak harus dengan uang <span class='insight-note'>(harta kekayaan — menurut Sujiwo Tejo, di dunia ini terdapat hutang yang sulit di bayar, yaitu hutang rasa. Menggambarkan "hutang perasaan" kepada orang lain—jasa, doa, perhatian dan kebaikan yang tidak bisa dilunasi hanya dengan uang)</span>. Akan tetapi dapat dengan waktu, tenaga, pikiran, bahkan kelapangan hati.</p>
+      <p class='story-p'>Pada tahap ini, seorang pemimpin juga diharapkan menjadi pribadi yang berderma, dermawan, atau ber-dharma. Ia yang murah hati dan ringan tangan untuk berbagi apa yang ia miliki pada jalan kehidupan yang lurus. Berbagi tidak harus dengan uang atau harta kekayaan, melainkan dapat dengan waktu, tenaga, pikiran, bahkan kelapangan hati.</p>
+
+      <blockquote class='quote-box has-accent-bar quote-sujiwo'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Di dunia ini terdapat utang yang sulit dibayar, yaitu utang rasa."</p>
+        <p class='quote-translation'>Menggambarkan utang perasaan kepada orang lain—jasa, doa, perhatian, dan kebaikan yang tidak bisa dilunasi hanya dengan uang.</p>
+        <cite class='quote-source'>— Sujiwo Tejo</cite>
+      </blockquote>
+
+      <p class='story-p'>Dalam memberi pun, ketulusan diuji oleh seberapa jauh kita mampu menjaganya dari pamrih—sebagaimana tertulis di dalam Alkitab:</p>
+
+      <blockquote class='quote-box has-accent-bar quote-alkitab'>
+        <svg aria-hidden='true' class='quote-mark-svg' fill='currentColor' height='38' viewBox='0 0 24 24' width='38' xmlns='http://www.w3.org/2000/svg'>
+          <path d='M6 17h3l2-4V7H5v6h3l-2 4Zm8 0h3l2-4V7h-6v6h3l-2 4Z'/>
+        </svg>
+        <p class='quote-text-serif'>"Tetapi jika engkau memberi sedekah, janganlah diketahui tangan kirimu apa yang diperbuat tangan kananmu. Hendaklah sedekahmu itu diberikan dengan tersembunyi, maka Bapamu yang melihat yang tersembunyi akan membalasnya kepadamu."</p>
+        <cite class='quote-source'>— Alkitab (Matius 6:3–4)</cite>
+      </blockquote>
 
       <p class='story-p'>Ayahku selalu mengingatkan tentang ucapan filosofis dari seorang Guru bernama Konfusius:</p>
 
