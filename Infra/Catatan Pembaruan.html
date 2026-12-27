@@ -1,0 +1,194 @@
+<style>
+.papan-utama {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 25px;
+  margin: 25px 0;
+}
+
+.papan-kartu {
+  background-color: var(--contentBg);
+  border: 2px solid var(--themeBd-color);
+  border-radius: 12px;
+  box-shadow: 5px 5px 0px 0px var(--themeBd-color);
+  padding: 20px;
+  box-sizing: border-box;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .papan-kartu:hover {
+    transform: translateY(-4px) translateX(-4px);
+    box-shadow: 9px 9px 0px 0px var(--themeLink);
+  }
+}
+
+.papan-kartu h3 {
+  margin-top: 0;
+  font-size: 1.25rem;
+  font-family: var(--fontHead);
+  color: var(--themeC);
+  border-bottom: 2px dashed var(--contentBd-color);
+  padding-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+
+.daftar-kutu {
+  margin: 15px 0 0 0;
+}
+
+.papan-kartu .step li {
+  text-align: left;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.papan-kartu code,
+.drK .papan-kartu code {
+  font-family: var(--fontCode, 'Fira Mono', 'Fira Code', monospace);
+  font-size: 0.85em;
+  color: var(--themeC) !important;
+  background-color: var(--contentBg-alt);
+  border: 1px solid var(--contentBd-color);
+  border-radius: 4px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+
+.tgl-log {
+  display: inline-block;
+  margin: 2px 0 0 0;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--themeC);
+  background-color: var(--contentBg-alt);
+  border: 1px solid var(--contentBd-color);
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.label-status {
+  position: relative;
+  padding: 10px 15px 10px 42px;
+  margin-top: 20px;
+  margin-bottom: 15px;
+  background-color: var(--contentBg-alt);
+  border: 1px solid var(--contentBd-color);
+  border-radius: 8px;
+  color: var(--themeC);
+  font-family: var(--fontBody);
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+  line-height: 1.5em;
+  box-sizing: border-box;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .label-status:hover {
+    border-color: var(--themeLink);
+    background-color: var(--contentBg);
+  }
+}
+
+.label-status::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.label-status.done { border-left: 4px solid #28a745; }
+.label-status.done::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2328a745'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/%3E%3C/svg%3E"); }
+
+.label-status.prog { border-left: 4px solid #fbc02d; }
+.label-status.prog::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fbc02d'%3E%3Cpath d='M12 2A10 10 0 1 0 22 12A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8A8 8 0 0 1 12 20Zm1-13h-2v5.41l4.29 4.29l1.41-1.41L13 11.59Z'/%3E%3C/svg%3E"); }
+
+.label-status.bug { border-left: 4px solid #f44336; }
+.label-status.bug::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f44336'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z'/%3E%3C/svg%3E"); }
+
+.label-status.plan { border-left: 4px solid #1a73e8; }
+.label-status.plan::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231a73e8'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'/%3E%3C/svg%3E"); }
+</style>
+
+<div class="papan-utama">
+  <div class="papan-kartu">
+    <h3>Rencana Fitur Baru</h3>
+    <div class="daftar-kutu">
+
+      <div class="label-status done">Selesai</div>
+      <ol class="step">
+        <li>Integrasi font Pompiere. Selamat datang!</li>
+        <li>Postingan Selanjutnya dan Sebelumnya</li>
+        <li>Kode Fitur Situs: Tambahkan fungsi baris estetis.</li>
+        <li>Migrasi domain blog utama dari <code>ihfandicahyo.com</code> ke <code>ihfandica.com</code> via pengalihan Cloudflare. <span class="tgl-log">Agu 2026</span></li>
+        <li>Pembangunan situs portofolio <code>porto.ihfandica.com</code> (Astro &amp; Cloudflare Pages) dengan sinkronisasi tema <code>ihf_theme</code> dan tahun hak cipta otomatis. <span class="tgl-log">Des 2026</span></li>
+        <li>Pembuatan tautan pendek statis <code>go.ihfandica.com</code> di Cloudflare Pages (<code>_redirects</code>) beserta konfigurasi CNAME Hostinger. <span class="tgl-log">Des 2026</span></li>
+        <li>Pembangunan portal dokumentasi <code>wiki.ihfandica.com</code> (Astro Starlight) selaras dengan visual <code>porto.ihfandica.com</code>. <span class="tgl-log">Des 2026</span></li>
+        <li>Peluncuran indeks arsip <code>arsip.ihfandica.com</code> dengan sinkronisasi otomatis via Cloudflare Worker. <span class="tgl-log">Des 2026</span></li>
+        <li>Peluncuran <code>pustaka.ihfandica.com</code> (mode Baca, Studio Kanvas, Tersimpan, <em>bookmark</em> lokal, <em>dropdown</em> CSS kustom, variasi font/warna/lebar kolom baca, serta tag SEO <code>canonical</code>/<code>noindex</code>). <span class="tgl-log">Des 2026</span></li>
+        <li>Redesain kartu halaman Pin Postingan agar seragam dengan widget rekomendasi Baca Juga (rasio gambar 16:9, <em>breakpoint</em> 600px, label otomatis, dan efek <em>hover</em>). <span class="tgl-log">Des 2026</span></li>
+      </ol>
+
+      <div class="label-status prog">Proses</div>
+      <ol class="step">
+        <li>-</li>
+      </ol>
+
+      <div class="label-status plan">Rencana</div>
+      <ol class="step">
+        <li>Penataan ulang menu sidebar blog utama ke pola 3–4–3 (Arsip, Pustaka, Wiki) beserta ikon SVG. <span class="tgl-log">Des 2026</span></li>
+        <li>Migrasi halaman eksplorasi lama (Arsip Postingan, Arsip Postingan Asli, Kilas Balik, Kosa Kata Terbanyak, Kontribusi Kata) ke <code>arsip.ihfandica.com</code> dengan halaman pengalihan ringan agar URL lama tidak 404. <span class="tgl-log">Des 2026</span></li>
+        <li>Penambahan filter asal tulisan (asli vs. salinan) pada sinkronisasi arsip serta halaman statistik dan peta kata di <code>/stats</code>. <span class="tgl-log">Des 2026</span></li>
+        <li>Verifikasi akhir pemantau ketersediaan layanan ekosistem <code>ihfandica.com</code> dengan notifikasi Telegram otomatis. <span class="tgl-log">Des 2026</span></li>
+      </ol>
+
+    </div>
+  </div>
+
+  <div class="papan-kartu">
+    <h3>Kutu yang Diketahui</h3>
+    <div class="daftar-kutu">
+
+      <div class="label-status done">Selesai</div>
+      <ol class="step">
+        <li>Translasi bahasa Arab teks jadi segede kingkong</li>
+        <li>Halaman Tersimpan (Show All) kembali ke beranda.</li>
+        <li>Jarak Widget Postingan Populer terlalu jauh, bisa disesuaikan sedikit saja.</li>
+        <li>Widget rekomendasi merekomendasikan postingan yang dibaca.</li>
+        <li>Migrasi gambar no.image dan konsistensi gambar ke semua lini.</li>
+        <li>Pada isi postingan, klik di mana saja mode gawai masuk ke postingan lain/selanjutnya.</li>
+        <li>Kesalahan render saat fitur batas estetik diterapkan lebih dari satu dalam halaman yang sama.</li>
+        <li><code>porto.ihfandica.com</code>: perbaikan error skema <em>build</em> dan jalur impor <code>../styles/global.css</code>. <span class="tgl-log">Des 2026</span></li>
+        <li><code>go.ihfandica.com</code>: perapihan proyek Cloudflare Pages setelah penggantian nama repositori dari <code>go-links</code> ke <code>go-ihfandica</code>. <span class="tgl-log">Des 2026</span></li>
+        <li><code>wiki.ihfandica.com</code>: perbaikan kendala <em>build</em> awal (<code>package.json</code>) dan penyelarasan tema dengan <code>porto.ihfandica.com</code>. <span class="tgl-log">Des 2026</span></li>
+        <li><code>pustaka.ihfandica.com</code>: pemisahan <em>favicon</em> dari ikon <code>wiki</code>, perbaikan lebar dan jarak <em>footer</em>, perbaikan variasi font/warna/lebar kolom baca, serta pembaruan tombol. <span class="tgl-log">Des 2026</span></li>
+        <li>Pin Postingan: perbaikan <em>padding</em> ganda, rasio <em>crop</em> thumbnail persegi pada wadah 16:9, serta ketidakselarasan <em>breakpoint</em> dan tipografi dengan widget Baca Juga. <span class="tgl-log">Des 2026</span></li>
+        <li><code>pustaka.ihfandica.com</code>: perbaikan panel Tampilan Baca yang terpotong di layar gawai (<code>overflow-x: clip</code>, <code>min-height: 100dvh</code>, dan penataan ulang lebar kolom). <span class="tgl-log">Des 2026</span></li>
+        <li>Halaman ini: perbaikan perataan teks <em>justify</em> yang melar di layar gawai serta efek <em>hover</em> kartu yang menempel pada perangkat sentuh. <span class="tgl-log">Des 2026</span></li>
+      </ol>
+
+      <div class="label-status prog">Proses</div>
+      <ol class="step">
+        <li>-</li>
+      </ol>
+
+      <div class="label-status bug">Terdeteksi</div>
+      <ol class="step">
+        <li>-</li>
+      </ol>
+
+    </div>
+  </div>
+</div>
